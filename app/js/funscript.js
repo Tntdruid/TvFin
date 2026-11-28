@@ -98,6 +98,15 @@ var Fun = (function () {
     }
 
     function q(cfg) { return '?k=' + encodeURIComponent(cfg.key); }
+
+    // The voice coach's recorded lines per moment: { event: [mp3 url, ...] } (only lines that are recorded)
+    function voice(cfg) {
+        return getJson(cfg.url + '/tv/voice' + q(cfg)).then(function (r) {
+            var out = {}, ev = (r && r.events) || {};
+            Object.keys(ev).forEach(function (k) { out[k] = (ev[k] || []).map(function (path) { return cfg.url + path + q(cfg); }); });
+            return out;
+        }, function () { return {}; });
+    }
     function sessions(cfg) { return getJson(cfg.url + '/tv/sessions' + q(cfg)); }
     function session(cfg, id) { return getJson(cfg.url + '/tv/sessions/' + id + q(cfg)); }
     function mediaUrl(cfg, videoId) { return cfg.url + '/tv/media/' + videoId + q(cfg); }
@@ -119,7 +128,7 @@ var Fun = (function () {
     function tick(cfg, seconds) { return post(cfg, '/tv/stats/tick', { seconds: seconds }); }
 
     return {
-        config: config, save: save, baseUrl: baseUrl, pair: pair, pairStatus: pairStatus, discover: discover, intifaceUrl: intifaceUrl,
+        config: config, save: save, baseUrl: baseUrl, pair: pair, pairStatus: pairStatus, discover: discover, intifaceUrl: intifaceUrl, voice: voice,
         sessions: sessions, session: session, mediaUrl: mediaUrl, thumbUrl: thumbUrl,
         resume: resume, saveResume: saveResume, played: played, tick: tick
     };
@@ -326,6 +335,9 @@ var FunPlayer = (function () {
     var rate = 1, useHtml = false;
     // Intiface: smooth session time between the player's (coarse) time updates, and per-device send state
     var intifaceOn = false, deviceTimer = null, posWall = 0, strokeCursor = -1;
+    // Voice coach (same moments as the PC app's coachTick): recorded lines from the PC, one Audio element
+    var voiceLines = {}, coachOn = false, coachTimer = null, coachMarks = {}, coachClip = -1, lastCueAt = -1e9;
+    var voiceAudio = null, speaking = false;
     var TICK_S = 30;   // played time is sent in 30 s steps, the position every 10 s
 
     function isPlaying() { return !!(backend && started && !switching && !backend.paused()); }
@@ -404,6 +416,7 @@ var FunPlayer = (function () {
                 if (!markedPlayed) { markedPlayed = true; Fun.played(cfg, sess.id); }
                 if (rate !== 1 && !backend.setRate(rate)) { rate = 1; App.toast(t('fun_tempo_unsupported')); }
                 posWall = Date.now();
+                if (speaking) setDucked(true);
                 if (handyOn) Handy.play(posMs, rate);
                 showUi();
             },
@@ -437,7 +450,11 @@ var FunPlayer = (function () {
     function nextClip() {
         if (!active || switching) return;   // ignore stray events while a clip is opening
         if (idx + 1 < sess.clips.length) playClip(idx + 1, 0);
-        else { posMs = sess.totalMs; stop(); }   // finished: the saved position is cleared
+        else {   // finished: the saved position is cleared
+            posMs = sess.totalMs;
+            if (coachOn && !speak('cum')) speak('end');
+            stop();
+        }
     }
 
     function seekTo(ms) {
@@ -466,7 +483,7 @@ var FunPlayer = (function () {
     function togglePause() {
         if (!backend || !started) return;
         if (backend.paused()) { backend.play(); posWall = Date.now(); if (handyOn) Handy.play(posMs, rate); }
-        else { backend.pause(); if (handyOn) Handy.stop(); stopDevices(); savePosition(true); }
+        else { backend.pause(); if (handyOn) Handy.stop(); stopDevices(); if (voiceAudio) { try { voiceAudio.pause(); } catch (e) { /* ignore */ } } savePosition(true); }
         setTimeout(function () { showUi(); }, 50);
     }
 
@@ -535,11 +552,76 @@ var FunPlayer = (function () {
         });
     }
 
+    // ---- Voice coach (port of the PC app's coachTick/cue; keep both in step) ----
+    function warmupEnd() {
+        return sess.clips.filter(function (c) { return c.warmup; })
+            .reduce(function (end, c) { return Math.max(end, c.offsetMs + c.endMs - c.startMs); }, 0);
+    }
+
+    function setDucked(on) {
+        speaking = on;
+        if (backend && backend.setVolume) backend.setVolume(on ? 0.45 : 1);
+    }
+
+    // Plays one of the recorded lines for `event`; false if none is recorded
+    function speak(event) {
+        var list = voiceLines[event] || [];
+        if (!list.length) return false;
+        if (!voiceAudio) {
+            voiceAudio = new Audio();
+            voiceAudio.addEventListener('play', function () { setDucked(true); });
+            ['ended', 'pause', 'error'].forEach(function (n) { voiceAudio.addEventListener(n, function () { setDucked(false); }); });
+        }
+        try { voiceAudio.pause(); } catch (e) { /* ignore */ }
+        voiceAudio.src = list[Math.floor(Math.random() * list.length)];
+        var p = voiceAudio.play();
+        if (p && p.catch) p.catch(function () { setDucked(false); });
+        return true;
+    }
+
+    // Never too busy: 4 s between cues, 1.5 s for important ones; the countdown comes at once
+    function cue(event, force) {
+        if (!coachOn) return;
+        var now = Date.now();
+        var urgent = event === 'countdown' || event === 'cum' || event.indexOf('count') === 0;
+        if (!urgent && now - lastCueAt < (force ? 1500 : 4000)) return;
+        lastCueAt = now;
+        speak(event);
+    }
+
+    function coachTick() {
+        if (!coachOn || !sess || !isPlaying()) return;
+        var left = sess.totalMs - posMs;
+        var warmEnd = warmupEnd();
+        if (!coachMarks.start) { coachMarks.start = true; cue('start', true); return; }
+        if (warmEnd && !coachMarks.warmup && posMs >= warmEnd) { coachMarks.warmup = true; cue('warmupEnd', true); return; }
+        // countdown in the last ten seconds
+        if (sess.totalMs > 60000 && left > 0) {
+            if (!coachMarks.countdown && left <= 13500 && left > 10000) { coachMarks.countdown = true; cue('countdown', true); return; }
+            var n = Math.ceil(left / 1000);
+            if (left <= 10000 && n >= 1 && coachMarks.count !== n) { coachMarks.countdown = true; coachMarks.count = n; cue('count' + n, true); return; }
+        }
+        if (!coachMarks.lastMinute && sess.totalMs > 180000 && left < 60000 && left > 50000) { coachMarks.lastMinute = true; cue('lastMinute', true); return; }
+        if (idx === coachClip) return;
+        var prev = sess.clips[coachClip], clip = sess.clips[idx];
+        coachClip = idx;
+        if (!prev || !clip || clip.warmup) return;
+        var base = (sess.params && sess.params.targetSpeed) || prev.targetSpeed || 200;
+        if (clip.surprise === 'burst') cue('burst', true);
+        else if (clip.surprise === 'edge') cue('edge', true);
+        else if (clip.surprise === 'pause' || clip.surprise === 'edge_stop' || clip.targetSpeed < base * 0.55) cue('pause');
+        else if (left < 150000 && clip.targetSpeed > base * 1.3) cue('finale');
+        else if (clip.targetSpeed > prev.targetSpeed * 1.12) cue('faster');
+        else if (clip.targetSpeed < prev.targetSpeed * 0.88) cue('slower');
+    }
+
     // startMs: where in the session to begin (from "continue"); 0 = from the start
     async function start(config, sessionId, exitCallback, startMs) {
         els();
         cfg = config; onExit = exitCallback; active = true; idx = 0; posMs = 0; sess = null; handyOn = false;
         markedPlayed = false; lastSavedPos = 0; intifaceOn = false; strokeCursor = -1;
+        coachMarks = {}; coachClip = -1; lastCueAt = -1e9; voiceLines = {};
+        coachOn = config.coach !== false;   // on unless switched off in Settings
         useHtml = rate !== 1;   // smooth tempo needs <video>
         document.body.classList.add('playing');
         el.title.textContent = 'Funscript';
@@ -547,8 +629,10 @@ var FunPlayer = (function () {
         el.hint.textContent = t('fun_hint');
         el.spinner.classList.remove('hidden');
         showUi(true);
+        var voicePromise = coachOn ? Fun.voice(cfg) : Promise.resolve({});
         try {
             sess = await Fun.session(cfg, sessionId);
+            voiceLines = await voicePromise;
         } catch (e) {
             App.toast(t('error', { e: e.message || e }));
             return stop();
@@ -581,6 +665,9 @@ var FunPlayer = (function () {
         playClip(first, from - sess.clips[first].offsetMs);
         statsTimer = setInterval(function () { if (isPlaying()) Fun.tick(cfg, TICK_S); }, TICK_S * 1000);
         deviceTimer = setInterval(driveDevices, 50);
+        // Continuing in the middle: don't announce the start or moments that have passed
+        if (from > 0) { coachMarks.start = true; if (from >= warmupEnd()) coachMarks.warmup = true; coachClip = first; }
+        coachTimer = setInterval(coachTick, 250);
         // Keep the Handy in step with the video (it drifts a little over long sessions)
         driftTimer = setInterval(function () {
             if (!handyOn || !started || switching || !backend || backend.paused()) return;
@@ -592,8 +679,10 @@ var FunPlayer = (function () {
     function stop() {
         if (!active) return;
         active = false;
-        clearTimeout(hideTimer); clearTimeout(seekTimer); clearInterval(driftTimer); clearInterval(statsTimer); clearInterval(deviceTimer);
+        clearTimeout(hideTimer); clearTimeout(seekTimer); clearInterval(driftTimer); clearInterval(statsTimer); clearInterval(deviceTimer); clearInterval(coachTimer);
         stopDevices();
+        // a line still playing may finish (e.g. the last one); only the video ducking is reset
+        speaking = false;
         seekTarget = null;
         if (started || posMs > 0) savePosition(true);
         if (handyOn) Handy.stop();

@@ -69,6 +69,11 @@ LAN-server på port 8001.
   (`Fun.intifaceUrl`). Vibratorer følger sessionens `vib`/`vib2` (motor 1/2) med maks ~10 kommandoer/sek, strokere
   følger stroke-scriptet (`LinearCmd`). Alt stoppes ved pause, spoling, klipskift og stop. Intiface Central skal lytte
   på netværket. Til test: en falsk Buttplug-server i node (WebSocket i hånden) er nok.
+- **Stemme-coach**: `Fun.voice` henter `GET /tv/voice` (optagede linjer pr. øjeblik → mp3-url'er). `FunPlayer.coachTick`
+  er en kopi af PC-appens `coachTick()`/`cue()` (start, warmupEnd, faster/slower/pause/burst/edge/finale ved klipskift ud
+  fra `clip.targetSpeed`/`clip.surprise` og `sess.params.targetSpeed`, lastMinute, countdown, count10…1, cum/end) –
+  ret begge steder. Afspilles med ét `Audio`-element; `<video>` dæmpes til 45 % mens der tales (AVPlay følger tv'ets
+  lydstyrke). Slås fra under Indstillinger (`cfg.coach === false`). Uprøvet på tv: om `Audio` kan spille samtidig med AVPlay.
 - Ændringer her kræver ofte en matchende ændring i Funscripts `remote.py` (og omvendt).
 
-**Idéer, ikke lavet:** vib-styrke på tv'et, edge-spil og stemme-coach på tv'et.
+**Idéer, ikke lavet:** vib-styrke på tv'et og edge-spil på tv'et.

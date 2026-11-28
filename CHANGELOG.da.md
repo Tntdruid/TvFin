@@ -4,6 +4,12 @@
 
 Alle ændringer i TvFin. Opdater TV'et med `./update.sh` på serveren.
 
+## 1.12.0 – 2026-11-28
+
+### Tilføjet
+- **Funscript: stemme-coach på tv'et.** De optagede linjer fra Funscript-appen afspilles på de samme tidspunkter som på PC'en: start, opvarmning slut, hurtigere/langsommere/pause/burst/edge/finale ved klipskift, sidste minut, "10 sek …" og nedtællingen 10…1, og den sidste linje når sessionen slutter. Videoen skrues ned, mens der tales (med browser-afspilleren; AVPlay følger tv'ets lydstyrke). Kun linjer, der er optaget, afspilles. Slås fra under *Indstillinger → 🗣 Stemme-coach*.
+  - Kræver Funscript 1.2.0.
+
 ## 1.11.0 – 2026-11-20
 
 ### Tilføjet

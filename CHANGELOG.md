@@ -4,6 +4,12 @@
 
 All changes to TvFin. Update the TV by running `./update.sh` on the server.
 
+## 1.12.0 – 2026-11-28
+
+### Added
+- **Funscript: voice coach on the TV.** The recorded lines from the Funscript app are played at the same moments as on the PC: start, end of warm-up, faster/slower/pause/burst/edge/finale at clip changes, last minute, "10 sec …" and the countdown 10…1, and the last line when the session ends. The video is turned down while a line plays (with the browser player; AVPlay follows the TV's volume). Only lines that are recorded are played. Switch it off under *Settings → 🗣 Voice coach*.
+  - Needs Funscript 1.2.0.
+
 ## 1.11.0 – 2026-11-20
 
 ### Added
