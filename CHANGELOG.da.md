@@ -4,6 +4,15 @@
 
 Alle ændringer i TvFin. Opdater TV'et med `./update.sh` på serveren.
 
+## 1.12.1 – 2026-11-28
+
+### Rettet
+- **"Fortsæt fra" kunne være langt bagud** (fx 2:18 efter stop ved 2:32 i en stream på 4 timer), når Jellyfin ikke gemte TvFin's afspilningsbeskeder. Nu:
+  - viser infosiden med det samme, hvor TvFin faktisk stoppede,
+  - prøves stop-beskeden igen, hvis den fejler,
+  - tjekker TvFin et par sekunder efter stop, hvad Jellyfin har gemt, og sætter positionen direkte (brugerdata), hvis den er mere end et minut forkert. Hjælper det heller ikke, viser en besked begge tider i stedet for at fejle i stilhed.
+- Stoppet efter 90 % af længden tæller som set: der tilbydes *Afspil* i stedet for *Fortsæt*, ligesom i Jellyfin.
+
 ## 1.12.0 – 2026-11-28
 
 ### Tilføjet

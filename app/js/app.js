@@ -122,7 +122,63 @@ var App = (function () {
     }
 
     // mode: undefined/'auto' | 'poster' | 'posterCard' | 'thumb' | 'thumbCard' | 'banner' | 'list'
+    // ---------- Resume positions ----------
+    // Where TvFin just stopped, per item. The server may save the stop a little later (or keep an older
+    // position), so for a while TvFin's own value is shown instead of a stale one from the server.
+    var RECENT_MS = 15 * 60 * 1000;
+    var recentStops = {};
+
+    function rememberStop(item, posMs, ended) {
+        if (!item || posMs === null || posMs === undefined) return;
+        var rec = recentStops[item.Id] = { ticks: Math.round(posMs * 10000), ended: !!ended, at: Date.now() };
+        if (!ended) setTimeout(function () { verifyStop(item, rec); }, 4000);
+    }
+
+    // A few seconds after a stop: did the server save the position? If it's more than a minute off,
+    // set it directly; if even that doesn't stick, say so (with both times) instead of failing silently.
+    async function verifyStop(item, rec) {
+        if (nearEnd(item, rec.ticks) || rec.ticks < 60 * 10000000) return;   // watched / barely started
+        var MIN = 60 * 10000000;
+        function off(it) { return Math.abs(((it.UserData && it.UserData.PlaybackPositionTicks) || 0) - rec.ticks) > MIN; }
+        try {
+            var it = await Api.item(item.Id);
+            if (!off(it)) return;
+            var server = (it.UserData && it.UserData.PlaybackPositionTicks) || 0;
+            console.warn('TvFin: server saved ' + server + ' ticks, stopped at ' + rec.ticks + ' – fixing');
+            await Api.setPosition(item.Id, rec.ticks);
+            it = await Api.item(item.Id);
+            if (off(it)) {
+                toast(t('position_not_saved', { tv: Player.fmt(rec.ticks / 10000), server: Player.fmt(server / 10000) }));
+            }
+        } catch (e) {
+            toast(t('position_not_saved', { tv: Player.fmt(rec.ticks / 10000), server: '?' }) + ' (' + (e.message || e) + ')');
+        }
+    }
+
+    // Like Jellyfin: past 90 % of the runtime counts as watched to the end
+    function nearEnd(it, ticks) { return !!(it.RunTimeTicks && ticks >= it.RunTimeTicks * 0.9); }
+
+    // Updates it.UserData with our own just-stopped position when the server's differs by more than 30 s
+    function withRecentStop(it) {
+        var rec = it && recentStops[it.Id];
+        if (!rec || Date.now() - rec.at > RECENT_MS) return it;
+        var ud = it.UserData = it.UserData || {};
+        if (Math.abs((ud.PlaybackPositionTicks || 0) - rec.ticks) < 30 * 10000000 && !rec.ended) return it;
+        var done = rec.ended || nearEnd(it, rec.ticks);
+        ud.PlaybackPositionTicks = done ? 0 : rec.ticks;
+        if (done) ud.Played = true;
+        if (it.RunTimeTicks) ud.PlayedPercentage = done ? 0 : rec.ticks / it.RunTimeTicks * 100;
+        return it;
+    }
+
+    // Position to offer "Resume from …" at: 0 = start from the beginning
+    function resumeTicks(it) {
+        var ticks = (it.UserData && it.UserData.PlaybackPositionTicks) || 0;
+        return nearEnd(it, ticks) ? 0 : ticks;
+    }
+
     function card(it, wide, keyPrefix, mode) {
+        withRecentStop(it);
         if (mode === 'list') return listItem(it, keyPrefix);
         var cls = 'card focusable';
         var urls;
@@ -227,7 +283,8 @@ var App = (function () {
     function play(it, ticks) {
         var entry = stack[stack.length - 1];
         if (entry && Nav.current) entry.focusKey = Nav.current.getAttribute('data-key');
-        Player.start(it, ticks, function (last, ended, next) {
+        Player.start(it, ticks, function (last, ended, next, posMs) {
+            rememberStop(last, posMs, ended);
             if (next) playNextEpisode(next);                   // from the in-player card
             else if (ended && last && last.Type === 'Episode') upNext(last);
             else render();
@@ -616,9 +673,9 @@ var App = (function () {
         return {
             initialFocus: '[data-action="play"]',
             render: async function () {
-                it = await Api.item(params.item.Id);
+                it = withRecentStop(await Api.item(params.item.Id));
                 var ud = it.UserData || {};
-                var pos = ud.PlaybackPositionTicks || 0;
+                var pos = resumeTicks(it);
                 var wide = it.Type === 'Episode' || it.Type === 'Video' || it.PrimaryImageAspectRatio > 1.2;
                 var urls = Api.imageUrls(it, wide, 540);
                 var backdrop = Api.backdropUrl(it);
@@ -730,7 +787,7 @@ var App = (function () {
                         return;
                     }
                     if (a === 'item') { openItem(items[el.getAttribute('data-id')]); return; }
-                    if (a === 'play') play(it, ud.PlaybackPositionTicks || 0);
+                    if (a === 'play') play(it, resumeTicks(it));
                     else if (a === 'restart') play(it, 0);
                     else if (a === 'chapter') play(it, it.Chapters[+el.getAttribute('data-index')].StartPositionTicks);
                     else if (a === 'played') { await Api.setPlayed(it.Id, !ud.Played); refresh(); }

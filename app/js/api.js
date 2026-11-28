@@ -1,7 +1,7 @@
 /* Jellyfin API client. Written without ?. and ?? so it runs on older Tizen TVs. */
 var Api = (function () {
     var CLIENT = 'TvFin';
-    var VERSION = '1.12.0';
+    var VERSION = '1.12.1';
     var STORE_KEY = 'tvfin';
     var isTizen = !!window.tizen;
 
@@ -349,6 +349,12 @@ var Api = (function () {
         return firstOk('GET', ['/Items/' + id + '?userId=' + state.userId, '/Users/' + state.userId + '/Items/' + id]);
     }
 
+    // Set the resume position directly in the user's data (used when a stop report didn't stick)
+    function setPosition(id, ticks) {
+        return firstOk('POST', ['/UserItems/' + id + '/UserData?userId=' + state.userId,
+            '/Users/' + state.userId + '/Items/' + id + '/UserData'], { PlaybackPositionTicks: Math.round(ticks) });
+    }
+
     function setPlayed(id, played) {
         return firstOk(played ? 'POST' : 'DELETE',
             ['/UserPlayedItems/' + id + '?userId=' + state.userId, '/Users/' + state.userId + '/PlayedItems/' + id]);
@@ -497,9 +503,11 @@ var Api = (function () {
         };
     }
 
+    // Resolves true when the server took the report, false if it failed
     function report(kind, data) {
         var path = kind === 'start' ? '/Sessions/Playing' : kind === 'stop' ? '/Sessions/Playing/Stopped' : '/Sessions/Playing/Progress';
-        return request('POST', path, data).catch(function (e) { console.warn('report ' + kind + ' fejlede', e); });
+        return request('POST', path, data).then(function () { return true; },
+            function (e) { console.warn('report ' + kind + ' failed', e); return false; });
     }
 
     function stopEncoding(playSessionId) {
@@ -516,7 +524,7 @@ var Api = (function () {
         segments: segments, checkUpdate: checkUpdate, version: VERSION,
         similar: similar, personItems: personItems, personImageUrl: personImageUrl, studios: studios,
         switchTo: switchTo, removeAccount: removeAccount, isCurrent: isCurrent, userImageUrl: userImageUrl, item: item, imageUrls: imageUrls, bannerUrls: bannerUrls, chapterImageUrl: chapterImageUrl, backdropUrl: backdropUrl,
-        setPlayed: setPlayed, setFavorite: setFavorite, search: search, nextEpisode: nextEpisode,
+        setPlayed: setPlayed, setFavorite: setFavorite, setPosition: setPosition, search: search, nextEpisode: nextEpisode,
         subtitleUrl: subtitleUrl, savePrefs: savePrefs, SORTS: SORTS,
         playbackInfo: playbackInfo, report: report, stopEncoding: stopEncoding
     };

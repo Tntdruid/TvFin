@@ -4,6 +4,15 @@
 
 All changes to TvFin. Update the TV by running `./update.sh` on the server.
 
+## 1.12.1 – 2026-11-28
+
+### Fixed
+- **"Resume from" could be far behind** (e.g. 2:18 after stopping at 2:32 in a 4-hour stream) when Jellyfin didn't save TvFin's playback reports. Now:
+  - the info page shows right away where TvFin actually stopped,
+  - the stop report is retried if it fails,
+  - a few seconds after stopping, TvFin checks what Jellyfin saved and, if it's more than a minute off, sets the position directly (user data). If even that doesn't stick, a message shows both times instead of failing silently.
+- Stopped past 90 % of the runtime counts as watched: *Play* is offered instead of *Resume*, like in Jellyfin.
+
 ## 1.12.0 – 2026-11-28
 
 ### Added

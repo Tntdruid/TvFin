@@ -456,10 +456,15 @@ var Player = (function () {
             document.body.classList.remove('ui-visible');
         }
         if (s && s.started) {
-            await Api.report('stop', {
+            var stopData = {
                 ItemId: s.item.Id, MediaSourceId: s.info.mediaSourceId, PlaySessionId: s.info.playSessionId,
                 PositionTicks: Math.round(s.posMs * TICKS_PER_MS)
-            });
+            };
+            // the position matters most here, so try a couple of times
+            for (var attempt = 0; attempt < 3; attempt++) {
+                if (await Api.report('stop', stopData)) break;
+                await new Promise(function (r) { setTimeout(r, 1500); });
+            }
             if (s.info.method !== 'DirectPlay') Api.stopEncoding(s.info.playSessionId);
         }
         return s;
@@ -470,10 +475,11 @@ var Player = (function () {
         if (!active) return;
         if (ended && session) session.ended = true;
         var item = session ? session.item : null;
-        await teardown(true);
+        var s = await teardown(true);
         var cb = onExit;
         onExit = null;
-        if (cb) cb(item, !!ended, next || null);
+        // posMs: where playback stopped, so the app can show it before the server has saved it
+        if (cb) cb(item, !!ended, next || null, s ? s.posMs : null);
     }
 
     // Restart the same item at the current position with other tracks.
