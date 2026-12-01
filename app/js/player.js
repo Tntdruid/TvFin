@@ -1,4 +1,4 @@
-/* Player: AVPlay on Samsung TVs, <video> (+ hls.js) in a browser.
+/* Player: AVPlay on Samsung TVs, ExoPlayer in the Android app, <video> (+ hls.js) in a browser.
    Reports position to Jellyfin, picks audio/subtitles and renders text subtitles itself. */
 var Player = (function () {
     var TICKS_PER_MS = 10000;
@@ -117,6 +117,45 @@ var Player = (function () {
             video.load();
             video.style.display = 'none';
         };
+    }
+
+    // Android app: ExoPlayer drawn natively behind the (transparent) WebView. Commands go through
+    // window.TvFinAndroid; events come back via window.TvFinNative.event(name, value).
+    var exoEvents = null;
+    window.TvFinNative = {
+        event: function (name, value) {
+            var ev = exoEvents;
+            if (!ev) return;
+            if (name === 'time') ev.time(value);
+            else if (name === 'buffering') ev.buffering(!!value);
+            else if (name === 'started') ev.started();
+            else if (name === 'ended') ev.ended();
+            else if (name === 'error') ev.error(value);
+        }
+    };
+
+    function ExoBackend() {
+        var a = Api.android;
+        this.open = function (url, startMs, ev) {
+            exoEvents = ev;
+            ev.buffering(true);
+            a.open(url, Math.max(0, Math.round(startMs || 0)));
+        };
+        this.play = function () { a.play(); };
+        this.pause = function () { a.pause(); };
+        this.paused = function () { return a.paused(); };
+        this.seek = function (ms, done) { a.seek(Math.max(0, Math.round(ms))); if (done) done(); };
+        this.time = function () { return a.time(); };
+        this.duration = function () { return a.duration(); };
+        this.setRate = function (r) { return a.setRate(r); };
+        this.setVolume = function (v) { a.setVolume(Math.max(0, Math.min(1, v))); };
+        this.selectAudio = function (n) { return a.selectAudio(n); };
+        this.stop = function () { exoEvents = null; a.stop(); };
+    }
+
+    function newBackend(forceHtml) {
+        if (Api.isAndroid) return new ExoBackend();   // ExoPlayer also does smooth tempo, so no <video> needed
+        return !forceHtml && Api.isTizen && window.webapis && webapis.avplay ? new AvPlayBackend() : new HtmlBackend();
     }
 
     // ---------- Subtitles (WebVTT) ----------
@@ -355,7 +394,7 @@ var Player = (function () {
 
             // Browsers can't switch audio tracks in direct play -> let the server transcode if it isn't the first track.
             var noDirect = false;
-            if (!Api.isTizen && src0 && tracks.audio !== undefined) {
+            if (!Api.nativePlayer && src0 && tracks.audio !== undefined) {
                 var firstAudio = streamsOf('Audio', src0.MediaStreams)[0];
                 noDirect = !!firstAudio && firstAudio.Index !== tracks.audio;
             }
@@ -386,7 +425,7 @@ var Player = (function () {
         if (item.Type === 'Episode') {
             Api.nextEpisode(item).then(function (n) { if (session && session.item === item) session.next = n; }).catch(function () { /* none */ });
         }
-        backend = Api.isTizen && window.webapis && webapis.avplay ? new AvPlayBackend() : new HtmlBackend();
+        backend = newBackend(false);
 
         try {
             backend.open(info.url, startMs, {
@@ -729,6 +768,23 @@ var Player = (function () {
         if (node) chooseTrack(node);
     });
 
+    // Touch/mouse during playback (tablet/phone): tap the time bar to seek there, otherwise a tap shows the
+    // controls first and then works like OK (pause, skip intro, next episode).
+    document.addEventListener('click', function (e) {
+        if (!active || menuOpen || !session) return;
+        var uiShown = !el.ui.classList.contains('hidden');
+        var r = el.seek.parentNode.getBoundingClientRect();
+        if (uiShown && r.width > 0 && e.clientX >= r.left && e.clientX <= r.right &&
+            e.clientY > r.top - 40 && e.clientY < r.bottom + 40) {
+            var d = durMs();
+            var base = seekTarget !== null ? seekTarget : session.posMs;
+            if (d) seekBy((e.clientX - r.left) / r.width * d - base);
+            return;
+        }
+        if (!uiShown && !upNextShown && !skipSeg) { showUi(); return; }
+        onKey(13);
+    });
+
     el = {
         ui: $('player-ui'), title: $('pu-title'), sub: $('pu-sub'), fill: $('pu-fill'), seek: $('pu-seek'),
         time: $('pu-time'), dur: $('pu-dur'), ends: $('pu-ends'), state: $('pu-state'), spinner: $('pu-spinner'), hint: $('pu-hint'),
@@ -740,7 +796,7 @@ var Player = (function () {
         // A fresh video backend (AVPlay on the TV, <video> in a browser) – used by the Funscript player
         // forceHtml: use <video> even on the TV (needed for smooth tempo in the Funscript player)
         makeBackend: function (forceHtml) {
-            return !forceHtml && Api.isTizen && window.webapis && webapis.avplay ? new AvPlayBackend() : new HtmlBackend();
+            return newBackend(forceHtml);
         },
         get active() { return active; }
     };

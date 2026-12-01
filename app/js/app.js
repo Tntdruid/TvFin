@@ -43,6 +43,7 @@ var App = (function () {
     }
 
     function exitApp() {
+        if (Api.android) { Api.android.exit(); return; }
         try { tizen.application.getCurrentApplication().exit(); } catch (e) { /* browser */ }
     }
 
@@ -1095,7 +1096,7 @@ var App = (function () {
         if (screen && screen.action) screen.action(a, el);
     }
 
-    document.addEventListener('keydown', function (e) {
+    function onKeyDown(e) {
         var k = e.keyCode;
         if (Player.active) { if (Player.onKey(k)) e.preventDefault(); return; }
         if (FunPlayer.active) { if (FunPlayer.onKey(k)) e.preventDefault(); return; }
@@ -1128,7 +1129,10 @@ var App = (function () {
             default: return;
         }
         e.preventDefault();
-    });
+    }
+    document.addEventListener('keydown', onKeyDown);
+    // The Android app sends Back and the media/colour keys here, already translated to the Tizen key codes
+    window.TvFinKey = function (k) { onKeyDown({ keyCode: k, preventDefault: function () {} }); };
 
     // Mouse/click (handy when testing in a browser)
     document.addEventListener('click', function (e) {

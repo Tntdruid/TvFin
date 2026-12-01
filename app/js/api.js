@@ -1,9 +1,12 @@
 /* Jellyfin API client. Written without ?. and ?? so it runs on older Tizen TVs. */
 var Api = (function () {
     var CLIENT = 'TvFin';
-    var VERSION = '1.12.1';
+    var VERSION = '1.13.0';
     var STORE_KEY = 'tvfin';
     var isTizen = !!window.tizen;
+    // Android app (android/): a WebView with a native ExoPlayer, reached through window.TvFinAndroid
+    var android = window.TvFinAndroid || null;
+    var isAndroid = !!android;
 
     // prefs: { audioLang, subLang } – last chosen audio/subtitle language ('off' = no subtitles)
     // accounts: saved users [{ server, serverName, userId, userName, token, deviceId, imageTag }].
@@ -66,7 +69,11 @@ var Api = (function () {
         try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
     }
 
-    function deviceName() { return isTizen ? 'Samsung TV' : 'Browser'; }
+    function deviceName() {
+        if (isTizen) return 'Samsung TV';
+        if (isAndroid) { try { return android.deviceName(); } catch (e) { return 'Android'; } }
+        return 'Browser';
+    }
 
     // pending=true: sign-in in progress – use its own device ID and no token
     function authHeader(pending) {
@@ -430,7 +437,45 @@ var Api = (function () {
     }
 
     // ---- Afspilning ----
+    // Android: ExoPlayer plays what the device has hardware decoders for (e.g. 4K HEVC/HDR), so the profile is
+    // built from the codecs the app reports. Unsupported audio (e.g. DTS) makes the server convert only the audio.
+    function androidProfile() {
+        var c = {};
+        try { c = JSON.parse(android.codecs()) || {}; } catch (e) { /* use the defaults below */ }
+        var video = c.video && c.video.length ? c.video : ['h264'];
+        var audio = c.audio && c.audio.length ? c.audio : ['aac', 'mp3'];
+        var codecProfiles = [];
+        var sizes = c.sizes || {};
+        for (var k in sizes) {
+            if (!sizes.hasOwnProperty(k)) continue;
+            codecProfiles.push({
+                Type: 'Video', Codec: k, Conditions: [
+                    { Condition: 'LessThanEqual', Property: 'Width', Value: String(sizes[k][0]), IsRequired: false },
+                    { Condition: 'LessThanEqual', Property: 'Height', Value: String(sizes[k][1]), IsRequired: false }
+                ]
+            });
+        }
+        var tAudio = ['aac', 'ac3', 'eac3'].filter(function (a) { return audio.indexOf(a) >= 0; });
+        return {
+            MaxStreamingBitrate: 200000000,
+            MaxStaticBitrate: 200000000,
+            DirectPlayProfiles: [{
+                Type: 'Video',
+                Container: 'mp4,m4v,mkv,webm,mov,ts,m2ts,mpegts,avi',
+                VideoCodec: video.join(','),
+                AudioCodec: audio.join(',')
+            }],
+            TranscodingProfiles: [{
+                Type: 'Video', Container: 'ts', Protocol: 'hls', Context: 'Streaming',
+                VideoCodec: video.indexOf('hevc') >= 0 ? 'hevc,h264' : 'h264', AudioCodec: (tAudio.length ? tAudio : ['aac']).join(','),
+                MaxAudioChannels: '6', MinSegments: 1, BreakOnNonKeyFrames: true
+            }],
+            ContainerProfiles: [], CodecProfiles: codecProfiles, SubtitleProfiles: SUBTITLE_PROFILES
+        };
+    }
+
     function deviceProfile() {
+        if (isAndroid) return androidProfile();
         if (isTizen) {
             return {
                 MaxStreamingBitrate: 120000000,
@@ -518,7 +563,9 @@ var Api = (function () {
     load();
 
     return {
-        state: state, isTizen: isTizen, connect: connect, logout: logout, validateSession: validateSession,
+        state: state, isTizen: isTizen, isAndroid: isAndroid, android: android,
+        // The player can switch audio tracks itself during direct play (AVPlay, ExoPlayer)
+        nativePlayer: isTizen || isAndroid, deviceName: deviceName, connect: connect, logout: logout, validateSession: validateSession,
         qcInitiate: qcInitiate, qcCheck: qcCheck, qcAuthenticate: qcAuthenticate,
         resume: resume, nextUp: nextUp, views: views, latest: latest, favorites: favorites, children: children,
         segments: segments, checkUpdate: checkUpdate, version: VERSION,

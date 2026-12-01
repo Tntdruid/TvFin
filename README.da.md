@@ -10,6 +10,7 @@
 - **Funscript-sessioner** fra PC-appen [Funscript Session](https://github.com/Tntdruid/funscript-session), med Handy'en i sync, tempo, vibratorer/strokere via Intiface og stemme-coachen
 - **Spring intro / rulletekster over** – kræver Jellyfin 10.10+ med en udbyder af mediesegmenter (fx [Intro Skipper](https://github.com/intro-skipper/intro-skipper)-pluginet)
 - Viser på forsiden, når der er en nyere TvFin på GitHub
+- **Android-version** (Android TV, tablets, telefoner) med ExoPlayer, fx til 4K – se [android/README.md](android/README.md)
 - **Husker hvor du er nået til** – positionen gemmes på Jellyfin-serveren (hvert 10. sek, ved pause, spol og stop), så den også passer med telefonen osv.
 
 ## Skærmbilleder
@@ -79,6 +80,7 @@ node scripts/serve.js
 ## Filer
 
 - `app/` – selve Tizen-appen (`config.xml`, `index.html`, `js/`, `css/`)
+- `android/` – Android-appen (Kotlin + WebView + ExoPlayer) omkring `app/`
 - `app/js/i18n.js` – oversættelser (da, en, de, sv, nb)
 - `scripts/tizen-install.sh` – kører i containeren: pakker og installerer
 - `scripts/make-icon.js` – genererer `app/icon.png`

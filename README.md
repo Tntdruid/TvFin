@@ -10,6 +10,7 @@
 - **Funscript sessions** from the [Funscript Session](https://github.com/Tntdruid/funscript-session) PC app, with the Handy in sync, tempo, vibrators/strokers via Intiface and the voice coach
 - **Skip intro / credits** – needs Jellyfin 10.10+ with a media segment provider (e.g. the [Intro Skipper](https://github.com/intro-skipper/intro-skipper) plugin)
 - Tells you on the home screen when a newer TvFin is on GitHub
+- **Android version** (Android TV, tablets, phones) with ExoPlayer, e.g. for 4K – see [android/README.md](android/README.md)
 - **Remembers where you left off** – the position is stored on the Jellyfin server (every 10 s, and on pause, seek and stop), so it stays in sync with your phone and other clients.
 
 ## Screenshots
@@ -79,6 +80,7 @@ Open http://localhost:8080 – arrow keys, Enter and Backspace/Esc work like the
 ## Files
 
 - `app/` – the Tizen app itself (`config.xml`, `index.html`, `js/`, `css/`)
+- `android/` – the Android app (Kotlin + WebView + ExoPlayer) around `app/`
 - `app/js/i18n.js` – UI translations (da, en, de, sv, nb)
 - `scripts/tizen-install.sh` – runs inside the container: packages and installs
 - `scripts/make-icon.js` – generates `app/icon.png`

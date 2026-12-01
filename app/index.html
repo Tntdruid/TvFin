@@ -11,10 +11,13 @@
             document.write('<script src="$WEBAPIS/webapis/webapis.js"><\/script>');
         }
         // Designed for 1920 px. If the TV reports a larger screen (e.g. 4K), everything is scaled up.
+        // In the Android app (TV, tablet, phone) it is always scaled to fit the width.
         (function () {
+            var android = !!window.TvFinAndroid;
+            if ('ontouchstart' in window) document.documentElement.className += ' touch';
             function fit() {
                 var w = window.innerWidth;
-                document.documentElement.style.zoom = w > 2000 ? (w / 1920) : '';
+                document.documentElement.style.zoom = (w > 2000 || (android && w !== 1920)) ? (w / 1920) : '';
             }
             fit();
             window.addEventListener('resize', fit);

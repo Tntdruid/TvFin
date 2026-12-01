@@ -503,3 +503,8 @@ body:not(.playing) #upnext-card { display: none; }
     z-index: 100;
     box-shadow: 0 8px 30px rgba(0,0,0,.5);
 }
+
+/* ---------- Touch screens (Android tablet/phone): swipe to scroll pages and rows ---------- */
+.touch [data-scroll="y"] { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.touch [data-scroll="x"] { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.touch [data-scroll]::-webkit-scrollbar { display: none; }

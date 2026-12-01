@@ -4,6 +4,14 @@
 
 Alle ændringer i TvFin. Opdater TV'et med `./update.sh` på serveren.
 
+## 1.13.0 – 2026-12-01
+
+### Tilføjet
+- **Android-version** (Android TV / Google TV, tablets og telefoner) i `android/`: samme app i en tynd Kotlin-skal med **ExoPlayer** i stedet for AVPlay. Installér APK'en fra GitHub-udgivelsen (sideload) – se [android/README.md](android/README.md).
+  - Fortæller Jellyfin præcis, hvad enheden kan afkode, så fx **4K HEVC/H.264/VP9 afspilles direkte** (op til 200 Mbit/s); filer enheden ikke kan afkode i 4K (fx AV1 på en Galaxy Tab S7) omkodes af serveren i 4K i stedet for at fejle.
+  - Fjernbetjening (D-pad, Tilbage, medie- og farvetaster) og berøring: tryk/stryg for at scrolle, tryk i afspilleren for kontroller/pause, tryk på tidslinjen for at spole, tilbage-gestus stopper.
+  - Funscript virker også, og tempo er glidende med ExoPlayer.
+
 ## 1.12.1 – 2026-11-28
 
 ### Rettet

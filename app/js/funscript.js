@@ -39,12 +39,12 @@ var Fun = (function () {
     }
 
     // Pairing: the TV gets a code, the user presses "Allow" in the app on the PC
-    function pair(url) { return getJson(url + '/tv/pair?name=' + encodeURIComponent('TvFin · ' + (Api.isTizen ? 'Samsung TV' : 'Browser')), { method: 'POST' }); }
+    function pair(url) { return getJson(url + '/tv/pair?name=' + encodeURIComponent('TvFin · ' + Api.deviceName()), { method: 'POST' }); }
     function pairStatus(url, id) { return getJson(url + '/tv/pair/' + encodeURIComponent(id)); }
 
     // ---- Finding Funscript on the network ----
     // A TV web app can't broadcast (no UDP/mDNS), so we ask every address in the local /24 networks on port 8001.
-    // Networks come from the TV's own IP (Samsung webapis), the Jellyfin server and a previously used Funscript address.
+    // Networks come from the device's own IP (Samsung webapis / the Android app), the Jellyfin server and a previously used Funscript address.
     function prefixes() {
         var out = [];
         function add(host) {
@@ -55,6 +55,7 @@ var Fun = (function () {
         }
         function hostOf(url) { var m = /^https?:\/\/([^:/]+)/i.exec(String(url || '')); return m ? m[1] : ''; }
         try { if (window.webapis && webapis.network && webapis.network.getIp) add(webapis.network.getIp()); } catch (e) { /* not available */ }
+        try { if (Api.android) add(Api.android.getIp()); } catch (e) { /* not available */ }
         add(hostOf(Api.state.server));
         var cfg = config();
         if (cfg) add(hostOf(cfg.url));
