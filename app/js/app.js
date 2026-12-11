@@ -542,7 +542,15 @@ var App = (function () {
     var SORT_KEY = 'tvfin-sort';
     var SORT_ORDER = ['name', 'added', 'released', 'rating', 'played', 'random'];
     function loadSorts() { try { return JSON.parse(localStorage.getItem(SORT_KEY) || '{}'); } catch (e) { return {}; } }
-    function getSort(id) { return loadSorts()[id] || { key: 'name', desc: false }; }
+    // Default when nothing is saved: name, except in a YouTube library (by its name) and everything in it –
+    // there the order the videos came in, oldest first, is what you want
+    function libraryName(parent) {
+        return parent.libName || ((parent.Type === 'CollectionFolder' || parent.Type === 'UserView') ? parent.Name : '') || '';
+    }
+    function defaultSort(parent) {
+        return /youtube/i.test(libraryName(parent)) ? { key: 'added', desc: false } : { key: 'name', desc: false };
+    }
+    function getSort(id, parent) { return loadSorts()[id] || defaultSort(parent || {}); }
     function setSort(id, s) {
         var all = loadSorts();
         all[id] = s;
@@ -553,7 +561,7 @@ var App = (function () {
     var VIEW_KEY = 'tvfin-view';
     var VIEW_ORDER = ['auto', 'poster', 'posterCard', 'thumb', 'thumbCard', 'banner', 'list'];
     function loadViews() { try { return JSON.parse(localStorage.getItem(VIEW_KEY) || '{}'); } catch (e) { return {}; } }
-    function getView(id) { return loadViews()[id] || 'auto'; }
+    function getView(id) { return loadViews()[id] || 'thumb'; }   // Thumbs unless chosen otherwise
     function setView(id, v) {
         var all = loadViews();
         all[id] = v;
@@ -571,8 +579,11 @@ var App = (function () {
     }
 
     // Channel card: logo if the studio has one, otherwise initials
-    function channelCard(st) {
-        var urls = Api.imageUrls(st, false, 360);
+    // cover: the channel's newest video – its picture is used when the channel has no image of its own
+    function channelCard(st, cover) {
+        var own = Api.imageUrls(st, false, 360);
+        var tagged = !!(st.ImageTags && st.ImageTags.Primary);
+        var urls = (tagged ? own : []).concat(cover ? Api.imageUrls(cover, true, 360) : []).concat(tagged ? [] : own);
         return '<div class="card channel focusable" data-action="channel" data-id="' + esc(st.Id) + '" data-key="ch-' + esc(st.Id) + '">' +
             '<div class="poster"><span class="poster-fallback initials">' + initials(st.Name) + '</span>' +
             (urls.length ? '<img class="poster-img" src="' + esc(urls[0]) + '" data-alt="' + esc(urls.slice(1).join('|')) + '" onerror="App.imgErr(this)" alt="">' : '') +
@@ -590,7 +601,7 @@ var App = (function () {
             render: async function () {
                 // Opened from "Latest in … ›" (params.sort): show the newest videos, not the channel list
                 var grouped = groupable && !params.sort && getGroup(parent.Id) === 'channel';
-                var sort = sortable ? (params.sort || getSort(key)) : null;
+                var sort = sortable ? (params.sort || getSort(key, parent)) : null;
                 var view = getView(key);
                 var head = parent.SeriesName ? parent.SeriesName + ' – ' + parent.Name : parent.Name;
                 var html = '<div class="screen" data-scroll="y"><header class="topbar"><div class="logo">TvFin</div><div class="who">' + esc(head) + '</div>';
@@ -599,10 +610,13 @@ var App = (function () {
                         esc(grouped ? t('group_channel') : t('group_none')) + '</div>';
                 }
                 if (grouped) {
-                    var rs = await Api.studios(parent.Id);
-                    var sts = (rs && rs.Items) || [];
+                    var res = await Promise.all([Api.studios(parent.Id),
+                        Api.studioCovers(parent.Id).catch(function () { return {}; })]);
+                    var sts = (res[0] && res[0].Items) || [], covers = res[1];
                     sts.forEach(function (st) { channels[st.Id] = st; });
-                    html += '</header><div class="grid">' + sts.map(channelCard).join('') + '</div>';
+                    html += '</header><div class="grid">' + sts.map(function (st) {
+                        return channelCard(st, covers[st.Id] || covers[st.Name]);
+                    }).join('') + '</div>';
                     if (!sts.length) html += '<p class="muted pad">' + esc(t('no_channels')) + '</p>';
                     return html + '</div>';
                 }
@@ -627,10 +641,10 @@ var App = (function () {
             },
             initialFocus: '.grid [data-action="item"], .grid [data-action="channel"]',
             action: function (a, el) {
-                if (a === 'item') openItem(items[el.getAttribute('data-id')]);
+                if (a === 'item') { var picked = items[el.getAttribute('data-id')]; if (picked && picked.IsFolder && libraryName(parent)) picked.libName = libraryName(parent); openItem(picked); }
                 else if (a === 'channel') {
                     var st = channels[el.getAttribute('data-id')];
-                    go('library', { item: { Id: parent.Id, Name: st.Name, Type: 'Channel', CollectionType: parent.CollectionType, studioId: st.Id } });
+                    go('library', { item: { Id: parent.Id, Name: st.Name, Type: 'Channel', CollectionType: parent.CollectionType, studioId: st.Id, libName: libraryName(parent) } });
                 } else if (a === 'group') {
                     setGroup(parent.Id, getGroup(parent.Id) === 'channel' ? 'none' : 'channel');
                     refresh();
@@ -639,13 +653,13 @@ var App = (function () {
                     setView(key, VIEW_ORDER[(VIEW_ORDER.indexOf(v) + 1) % VIEW_ORDER.length]);
                     refresh();
                 } else if (a === 'sort') {
-                    var cur = params.sort || getSort(key);
+                    var cur = params.sort || getSort(key, parent);
                     delete params.sort;
                     var k = SORT_ORDER[(SORT_ORDER.indexOf(cur.key) + 1) % SORT_ORDER.length];
                     setSort(key, { key: k, desc: Api.SORTS[k].desc });
                     refresh();
                 } else if (a === 'order') {
-                    var s = params.sort || getSort(key);
+                    var s = params.sort || getSort(key, parent);
                     delete params.sort;
                     setSort(key, { key: s.key, desc: !s.desc });
                     refresh();

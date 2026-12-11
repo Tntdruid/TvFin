@@ -60,6 +60,21 @@ Requires **Docker Desktop** on the PC. It uses the same container as
 The first run pulls the Docker image (~1–2 GB). The packaged app is also written to `dist/TvFin.wgt`.
 To update, run the script again.
 
+## Channel pictures for YouTube downloads
+
+In *Group: Channel* a channel shows its own picture if Jellyfin has one for the studio, otherwise the picture of
+its newest video. To get the real channel pictures from a YouTube downloader (e.g. `/srv/ytdl/avatars`, files named
+after the channel), run `scripts/jellyfin-avatars.py` on that server. It matches the files to Jellyfin's studios
+by name and uploads them as studio images (only new or changed ones), so they also show up in Jellyfin itself:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Tntdruid/TvFin/main/scripts/jellyfin-avatars.py -o /usr/local/bin/jellyfin-avatars.py
+JELLYFIN_URL=http://<jellyfin>:8096 JELLYFIN_API_KEY=<key> python3 /usr/local/bin/jellyfin-avatars.py /srv/ytdl/avatars
+```
+
+The API key comes from Jellyfin → Dashboard → API Keys. Every night with cron (`crontab -e`):
+`0 4 * * * JELLYFIN_URL=http://<jellyfin>:8096 JELLYFIN_API_KEY=<key> python3 /usr/local/bin/jellyfin-avatars.py /srv/ytdl/avatars >> /var/log/jellyfin-avatars.log 2>&1`
+
 ## Remote control
 
 | Key | Menus | Player |

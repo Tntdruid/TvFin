@@ -4,6 +4,18 @@
 
 Alle ændringer i TvFin. Opdater TV'et med `./update.sh` på serveren.
 
+## 1.13.1 – 2026-12-11
+
+### Ændret
+- **Tommel er standardvisning** i mapper og biblioteker (en visning, du har valgt for en mappe, bevares).
+- **YouTube sorteres efter dato tilføjet, ældste først** som standard – biblioteket (genkendt på "YouTube" i navnet) og alt i det, også kanaler og undermapper. Andre mapper sorteres stadig efter navn.
+
+### Rettet
+- **Kanaler uden billede i *Gruppér: Kanal*** viser nu billedet fra deres nyeste video (ét ekstra kald for hele biblioteket); kanaler med eget studie-billede beholder det.
+
+### Tilføjet
+- `scripts/jellyfin-avatars.py`: lægger kanalbilleder fra en YouTube-downloader (fx `/srv/ytdl/avatars`, filer opkaldt efter kanalen) ind i Jellyfin som studie-billeder, koblet efter navn; kun nye eller ændrede billeder, så den kan køre hver nat fra cron. Se README.
+
 ## 1.13.0 – 2026-12-01
 
 ### Tilføjet

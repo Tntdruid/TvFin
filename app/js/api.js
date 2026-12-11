@@ -1,7 +1,7 @@
 /* Jellyfin API client. Written without ?. and ?? so it runs on older Tizen TVs. */
 var Api = (function () {
     var CLIENT = 'TvFin';
-    var VERSION = '1.13.0';
+    var VERSION = '1.13.1';
     var STORE_KEY = 'tvfin';
     var isTizen = !!window.tizen;
     // Android app (android/): a WebView with a native ExoPlayer, reached through window.TvFinAndroid
@@ -331,6 +331,22 @@ var Api = (function () {
         var q = 'ParentId=' + parentId + '&Recursive=true&SortBy=SortName&Limit=1000&EnableImageTypes=Primary,Thumb&ImageTypeLimit=1';
         return firstOk('GET', ['/Studios?userId=' + state.userId + '&' + q, '/Studios?' + q]);
     }
+    // The newest video of each studio/channel in a library, in one request: { studioId or name: item }.
+    // Used as the channel's picture, since YouTube channels rarely have a studio image of their own.
+    async function studioCovers(parentId) {
+        var q = 'ParentId=' + parentId + '&Recursive=true&IncludeItemTypes=Movie,Video,Episode,MusicVideo' +
+            '&SortBy=DateCreated&SortOrder=Descending&Limit=3000&Fields=Studios&EnableImageTypes=Primary,Thumb,Backdrop&ImageTypeLimit=1';
+        var r = await firstOk('GET', ['/Items?userId=' + state.userId + '&' + q, '/Users/' + state.userId + '/Items?' + q]);
+        var map = {};
+        ((r && r.Items) || []).forEach(function (it) {
+            (it.Studios || []).forEach(function (s) {
+                var k = s.Id || s.Name;
+                if (k && !map[k]) map[k] = it;
+                if (s.Name && !map[s.Name]) map[s.Name] = it;
+            });
+        });
+        return map;
+    }
     function search(term) {
         var q = 'searchTerm=' + encodeURIComponent(term) + '&Recursive=true&IncludeItemTypes=Movie,Series,Episode,Video,MusicVideo&Limit=60&' + FIELDS;
         return firstOk('GET', ['/Items?userId=' + state.userId + '&' + q, '/Users/' + state.userId + '/Items?' + q]);
@@ -569,7 +585,7 @@ var Api = (function () {
         qcInitiate: qcInitiate, qcCheck: qcCheck, qcAuthenticate: qcAuthenticate,
         resume: resume, nextUp: nextUp, views: views, latest: latest, favorites: favorites, children: children,
         segments: segments, checkUpdate: checkUpdate, version: VERSION,
-        similar: similar, personItems: personItems, personImageUrl: personImageUrl, studios: studios,
+        similar: similar, personItems: personItems, personImageUrl: personImageUrl, studios: studios, studioCovers: studioCovers,
         switchTo: switchTo, removeAccount: removeAccount, isCurrent: isCurrent, userImageUrl: userImageUrl, item: item, imageUrls: imageUrls, bannerUrls: bannerUrls, chapterImageUrl: chapterImageUrl, backdropUrl: backdropUrl,
         setPlayed: setPlayed, setFavorite: setFavorite, setPosition: setPosition, search: search, nextEpisode: nextEpisode,
         subtitleUrl: subtitleUrl, savePrefs: savePrefs, SORTS: SORTS,

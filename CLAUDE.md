@@ -26,6 +26,13 @@ Tynd Kotlin-app (WebView + Media3 ExoPlayer) der bruger `app/` direkte som asset
 - Version læses fra `app/config.xml` ved build. Byg: `cd android; .\gradlew assembleDebug`; installér med
   `adb install -r`. Brugerens Galaxy Tab S7+ (SM-T970) bruges til test via USB.
 
+## Kanalbilleder
+
+`Gruppér: Kanal` bruger studiets eget billede (tagget Primary), ellers billedet fra kanalens nyeste video
+(`Api.studioCovers`, ét kald for hele biblioteket). `scripts/jellyfin-avatars.py` (kører på brugerens yt-dl-server,
+billeder i `/srv/ytdl/avatars` navngivet efter kanalen) uploader kanalbilleder som studie-billeder i Jellyfin
+(`POST /Items/<studioId>/Images/Primary`, base64-krop, API-nøgle); husker sendte filer i `.jellyfin-avatars.json`.
+
 ## Regler for koden
 
 - **Ældre Tizen-tv:** ingen `?.` og ingen `??`, ingen nye browser-API'er uden fallback. Kommentarer står allerede

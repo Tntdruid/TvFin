@@ -60,6 +60,21 @@ Kræver **Docker Desktop** på PC'en. Det bruger samme container som
 Første gang trækkes Docker-imaget (~1–2 GB). Den færdige pakke lægges også i `dist/TvFin.wgt`.
 Opdatering = kør scriptet igen.
 
+## Kanalbilleder til YouTube-downloads
+
+I *Gruppér: Kanal* viser en kanal sit eget billede, hvis Jellyfin har et til studiet, ellers billedet fra dens nyeste
+video. For at få de rigtige kanalbilleder fra en YouTube-downloader (fx `/srv/ytdl/avatars`, filer opkaldt efter
+kanalen) køres `scripts/jellyfin-avatars.py` på den server. Den kobler filerne til Jellyfins studier efter navn og
+uploader dem som studie-billeder (kun nye eller ændrede), så de også ses i Jellyfin selv:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Tntdruid/TvFin/main/scripts/jellyfin-avatars.py -o /usr/local/bin/jellyfin-avatars.py
+JELLYFIN_URL=http://<jellyfin>:8096 JELLYFIN_API_KEY=<nøgle> python3 /usr/local/bin/jellyfin-avatars.py /srv/ytdl/avatars
+```
+
+API-nøglen laves i Jellyfin → Kontrolpanel → API-nøgler. Hver nat med cron (`crontab -e`):
+`0 4 * * * JELLYFIN_URL=http://<jellyfin>:8096 JELLYFIN_API_KEY=<nøgle> python3 /usr/local/bin/jellyfin-avatars.py /srv/ytdl/avatars >> /var/log/jellyfin-avatars.log 2>&1`
+
 ## Fjernbetjening
 
 | Tast | Menu | Afspiller |

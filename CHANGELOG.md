@@ -4,6 +4,18 @@
 
 All changes to TvFin. Update the TV by running `./update.sh` on the server.
 
+## 1.13.1 – 2026-12-11
+
+### Changed
+- **Thumbs is the default view** in folders and libraries (a view you have chosen for a folder is kept).
+- **YouTube is sorted by date added, oldest first** by default – the library (recognised by "YouTube" in its name) and everything in it, channels and sub-folders included. Other folders still sort by name.
+
+### Fixed
+- **Channels without a picture in *Group: Channel*** now show the picture of their newest video (one extra request for the whole library); channels with their own studio image keep it.
+
+### Added
+- `scripts/jellyfin-avatars.py`: puts channel pictures from a YouTube downloader (e.g. `/srv/ytdl/avatars`, files named after the channel) into Jellyfin as studio images, matched by name; only new or changed pictures, so it can run nightly from cron. See the README.
+
 ## 1.13.0 – 2026-12-01
 
 ### Added
