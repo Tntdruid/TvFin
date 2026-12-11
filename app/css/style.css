@@ -219,6 +219,15 @@ body:not(.playing) #av-player { display: none; }
     border-radius: 10px; overflow: hidden; background: var(--card);
 }
 .list-img.wide { width: 280px; height: 158px; }
+/* Unwatched episodes on series, like Jellyfin; other folders show "(n)" after the name */
+.count-badge {
+    position: absolute; right: 10px; top: 10px;
+    min-width: 40px; height: 40px; line-height: 40px; padding: 0 8px; border-radius: 20px;
+    text-align: center; background: var(--accent2); font-size: 22px; font-weight: 700; color: #fff;
+    box-sizing: border-box;
+}
+.list-img .count-badge { min-width: 30px; height: 30px; line-height: 30px; font-size: 18px; right: 6px; top: 6px; }
+.card-title .count { color: var(--muted); font-weight: 400; }
 .list-img .badge { width: 32px; height: 32px; line-height: 32px; font-size: 20px; right: 6px; top: 6px; }
 .list-img .poster-fallback { font-size: 18px; }
 .list-text { flex: 1; margin-left: 28px; min-width: 0; }

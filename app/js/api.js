@@ -1,7 +1,7 @@
 /* Jellyfin API client. Written without ?. and ?? so it runs on older Tizen TVs. */
 var Api = (function () {
     var CLIENT = 'TvFin';
-    var VERSION = '1.13.2';
+    var VERSION = '1.14.0';
     var STORE_KEY = 'tvfin';
     var isTizen = !!window.tizen;
     // Android app (android/): a WebView with a native ExoPlayer, reached through window.TvFinAndroid
@@ -207,7 +207,7 @@ var Api = (function () {
     }
 
     // ---- Data ----
-    var FIELDS = 'Fields=PrimaryImageAspectRatio,Overview,ProductionYear,ParentId&EnableImageTypes=Primary,Thumb,Backdrop,Banner&ImageTypeLimit=1';
+    var FIELDS = 'Fields=PrimaryImageAspectRatio,Overview,ProductionYear,ParentId,ChildCount&EnableImageTypes=Primary,Thumb,Backdrop,Banner&ImageTypeLimit=1';
 
     function resume() {
         var q = 'MediaTypes=Video&Limit=24&' + FIELDS;
@@ -333,18 +333,24 @@ var Api = (function () {
     }
     // The newest video of each studio/channel in a library, in one request: { studioId or name: item }.
     // Used as the channel's picture, since YouTube channels rarely have a studio image of their own.
+    // map.__counts has the number of videos per studio (map.__more: the library had more than were fetched).
     async function studioCovers(parentId) {
         var q = 'ParentId=' + parentId + '&Recursive=true&IncludeItemTypes=Movie,Video,Episode,MusicVideo' +
             '&SortBy=DateCreated&SortOrder=Descending&Limit=3000&Fields=Studios&EnableImageTypes=Primary,Thumb,Backdrop&ImageTypeLimit=1';
         var r = await firstOk('GET', ['/Items?userId=' + state.userId + '&' + q, '/Users/' + state.userId + '/Items?' + q]);
-        var map = {};
-        ((r && r.Items) || []).forEach(function (it) {
+        var map = {}, counts = {};
+        var items = (r && r.Items) || [];
+        items.forEach(function (it) {
             (it.Studios || []).forEach(function (s) {
                 var k = s.Id || s.Name;
                 if (k && !map[k]) map[k] = it;
                 if (s.Name && !map[s.Name]) map[s.Name] = it;
+                if (k) counts[k] = (counts[k] || 0) + 1;
+                if (s.Name && s.Name !== k) counts[s.Name] = (counts[s.Name] || 0) + 1;
             });
         });
+        map.__counts = counts;
+        map.__more = !!(r && r.TotalRecordCount > items.length);
         return map;
     }
     function search(term) {

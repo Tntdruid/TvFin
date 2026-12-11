@@ -4,6 +4,11 @@
 
 Alle ændringer i TvFin. Opdater TV'et med `./update.sh` på serveren.
 
+## 1.14.0 – 2026-12-11
+
+### Tilføjet
+- Mapper og kanaler viser antallet af videoer efter navnet, fx "Kelly Hays (5)"; serier viser antal usete afsnit i et mærke, som i Jellyfin.
+
 ## 1.13.2 – 2026-12-11
 
 ### Tilføjet

@@ -4,6 +4,11 @@
 
 All changes to TvFin. Update the TV by running `./update.sh` on the server.
 
+## 1.14.0 – 2026-12-11
+
+### Added
+- Folders and channels show how many videos they hold after the name, e.g. "Kelly Hays (5)"; series show the number of unwatched episodes in a badge, like Jellyfin.
+
 ## 1.13.2 – 2026-12-11
 
 ### Added

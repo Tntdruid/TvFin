@@ -118,8 +118,22 @@ var App = (function () {
         return '<span class="poster-fallback">' + esc(it.Name) + '</span>' +
             (urls.length ? '<img class="poster-img" src="' + esc(urls[0]) + '" data-alt="' + esc(urls.slice(1).join('|')) +
                 '" onerror="App.imgErr(this)" alt="">' : '') +
-            (ud.Played ? '<span class="badge">✓</span>' : '') +
+            (ud.Played ? '<span class="badge">✓</span>' : countBadge(it)) +
             (pct > 0 && pct < 100 ? '<div class="progress"><i style="width:' + pct + '%"></i></div>' : '');
+    }
+
+    // Like Jellyfin: series and seasons show how many episodes are unwatched
+    function countBadge(it) {
+        var n = (it.Type === 'Series' || it.Type === 'Season') && (it.UserData || {}).UnplayedItemCount;
+        return n > 0 ? '<span class="count-badge">' + n + '</span>' : '';
+    }
+    // Other folders (and channels) get their item count after the name: "Kelly Hays (5)"
+    function folderCount(it) {
+        if (!it.IsFolder || /^(Series|Season|CollectionFolder|UserView)$/.test(it.Type)) return '';
+        return countSuffix(it.ChildCount);
+    }
+    function countSuffix(n) {
+        return parseInt(n, 10) > 0 ? ' <span class="count">(' + esc(n) + ')</span>' : '';
     }
 
     // mode: undefined/'auto' | 'poster' | 'posterCard' | 'thumb' | 'thumbCard' | 'banner' | 'list'
@@ -196,7 +210,7 @@ var App = (function () {
         var tx = cardTexts(it, keyPrefix);
         return '<div class="' + cls + '" data-key="' + keyPrefix + '-' + it.Id + '" data-id="' + it.Id + '" data-action="item">' +
             '<div class="poster">' + imageBlock(it, urls) + '</div>' +
-            '<div class="card-title">' + esc(tx.title) + '</div>' +
+            '<div class="card-title">' + esc(tx.title) + folderCount(it) + '</div>' +
             (tx.sub ? '<div class="card-sub">' + esc(tx.sub) + '</div>' : '') + '</div>';
     }
 
@@ -210,7 +224,7 @@ var App = (function () {
         var overview = it.Overview ? it.Overview.replace(/<[^>]+>/g, ' ') : '';
         return '<div class="list-item focusable" data-key="' + keyPrefix + '-' + it.Id + '" data-id="' + it.Id + '" data-action="item">' +
             '<div class="list-img' + (wide ? ' wide' : '') + '">' + imageBlock(it, Api.imageUrls(it, wide, wide ? 240 : 300)) + '</div>' +
-            '<div class="list-text"><div class="card-title">' + esc(tx.title) + '</div>' +
+            '<div class="list-text"><div class="card-title">' + esc(tx.title) + folderCount(it) + '</div>' +
             (meta.length ? '<div class="card-sub">' + esc(meta.join('  ·  ')) + '</div>' : '') +
             (overview ? '<div class="list-overview">' + esc(overview) + '</div>' : '') +
             '</div></div>';
@@ -580,14 +594,14 @@ var App = (function () {
 
     // Channel card: logo if the studio has one, otherwise initials
     // cover: the channel's newest video – its picture is used when the channel has no image of its own
-    function channelCard(st, cover) {
+    function channelCard(st, cover, count, more) {
         var own = Api.imageUrls(st, false, 360);
         var tagged = !!(st.ImageTags && st.ImageTags.Primary);
         var urls = (tagged ? own : []).concat(cover ? Api.imageUrls(cover, true, 360) : []).concat(tagged ? [] : own);
         return '<div class="card channel focusable" data-action="channel" data-id="' + esc(st.Id) + '" data-key="ch-' + esc(st.Id) + '">' +
             '<div class="poster"><span class="poster-fallback initials">' + initials(st.Name) + '</span>' +
             (urls.length ? '<img class="poster-img" src="' + esc(urls[0]) + '" data-alt="' + esc(urls.slice(1).join('|')) + '" onerror="App.imgErr(this)" alt="">' : '') +
-            '</div><div class="card-title">' + esc(st.Name) + '</div></div>';
+            '</div><div class="card-title">' + esc(st.Name) + (count ? countSuffix(count + (more ? '+' : '')) : '') + '</div></div>';
     }
 
     Screens.library = function (params) {
@@ -615,7 +629,8 @@ var App = (function () {
                     var sts = (res[0] && res[0].Items) || [], covers = res[1];
                     sts.forEach(function (st) { channels[st.Id] = st; });
                     html += '</header><div class="grid">' + sts.map(function (st) {
-                        return channelCard(st, covers[st.Id] || covers[st.Name]);
+                        var counts = covers.__counts || {};
+                        return channelCard(st, covers[st.Id] || covers[st.Name], counts[st.Id] || counts[st.Name], covers.__more);
                     }).join('') + '</div>';
                     if (!sts.length) html += '<p class="muted pad">' + esc(t('no_channels')) + '</p>';
                     return html + '</div>';
