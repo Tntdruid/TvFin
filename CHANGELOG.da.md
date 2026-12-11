@@ -4,6 +4,11 @@
 
 Alle ændringer i TvFin. Opdater TV'et med `./update.sh` på serveren.
 
+## 1.13.2 – 2026-12-11
+
+### Tilføjet
+- `scripts/jellyfin-avatars.py`: filer uden et studie med samme navn listes med de studienavne i Jellyfin, der ligner mest ("nothing similar" betyder som regel, at kanalens videoer ikke har et studie). `--fuzzy` bruger et klart bedste match (mindst 85 % ens og tydeligt bedre end det næste), aldrig et studie, der har sin egen fil.
+
 ## 1.13.1 – 2026-12-11
 
 ### Ændret

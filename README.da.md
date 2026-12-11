@@ -72,6 +72,10 @@ curl -fsSL https://raw.githubusercontent.com/Tntdruid/TvFin/main/scripts/jellyfi
 JELLYFIN_URL=http://<jellyfin>:8096 JELLYFIN_API_KEY=<nøgle> python3 /usr/local/bin/jellyfin-avatars.py /srv/ytdl/avatars
 ```
 
+Filer uden et studie med samme navn listes med de studienavne i Jellyfin, der ligner mest ("nothing similar"
+betyder som regel, at kanalens videoer ikke har et studie i Jellyfin). Tilføj `--fuzzy` for at bruge et klart
+bedste match (mindst 85 % ens og tydeligt bedre end det næste), og `--dry-run` for først at se, hvad der vil ske.
+
 API-nøglen laves i Jellyfin → Kontrolpanel → API-nøgler. Hver nat med cron (`crontab -e`):
 `0 4 * * * JELLYFIN_URL=http://<jellyfin>:8096 JELLYFIN_API_KEY=<nøgle> python3 /usr/local/bin/jellyfin-avatars.py /srv/ytdl/avatars >> /var/log/jellyfin-avatars.log 2>&1`
 

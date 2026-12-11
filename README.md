@@ -72,6 +72,10 @@ curl -fsSL https://raw.githubusercontent.com/Tntdruid/TvFin/main/scripts/jellyfi
 JELLYFIN_URL=http://<jellyfin>:8096 JELLYFIN_API_KEY=<key> python3 /usr/local/bin/jellyfin-avatars.py /srv/ytdl/avatars
 ```
 
+Files without a studio of the same name are listed with the most similar studio names in Jellyfin ("nothing
+similar" usually means the channel's videos have no studio in Jellyfin). Add `--fuzzy` to use a clear best match
+(at least 85 % alike and clearly better than the next), and `--dry-run` to see what would happen first.
+
 The API key comes from Jellyfin → Dashboard → API Keys. Every night with cron (`crontab -e`):
 `0 4 * * * JELLYFIN_URL=http://<jellyfin>:8096 JELLYFIN_API_KEY=<key> python3 /usr/local/bin/jellyfin-avatars.py /srv/ytdl/avatars >> /var/log/jellyfin-avatars.log 2>&1`
 

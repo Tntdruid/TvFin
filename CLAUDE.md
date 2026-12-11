@@ -32,6 +32,8 @@ Tynd Kotlin-app (WebView + Media3 ExoPlayer) der bruger `app/` direkte som asset
 (`Api.studioCovers`, ét kald for hele biblioteket). `scripts/jellyfin-avatars.py` (kører på brugerens yt-dl-server,
 billeder i `/srv/ytdl/avatars` navngivet efter kanalen) uploader kanalbilleder som studie-billeder i Jellyfin
 (`POST /Items/<studioId>/Images/Primary`, base64-krop, API-nøgle); husker sendte filer i `.jellyfin-avatars.json`.
+Filer uden navne-match får de mest lignende studienavne vist (difflib + "den ene indeholder den anden"); `--fuzzy` bruger
+et klart bedste match (≥ 85 % og ≥ 10 point foran nr. 2), dog aldrig et studie, der har sin egen fil.
 
 ## Regler for koden
 

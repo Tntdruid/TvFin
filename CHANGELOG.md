@@ -4,6 +4,11 @@
 
 All changes to TvFin. Update the TV by running `./update.sh` on the server.
 
+## 1.13.2 – 2026-12-11
+
+### Added
+- `scripts/jellyfin-avatars.py`: files without a studio of the same name are listed with the most similar studio names in Jellyfin ("nothing similar" usually means the channel's videos have no studio). `--fuzzy` uses a clear best match (at least 85 % alike and clearly better than the next), never a studio that has its own file.
+
 ## 1.13.1 – 2026-12-11
 
 ### Changed
