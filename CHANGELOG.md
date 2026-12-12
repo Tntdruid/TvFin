@@ -4,6 +4,11 @@
 
 All changes to TvFin. Update the TV by running `./update.sh` on the server.
 
+## 1.15.0 – 2026-12-12
+
+### Added
+- **Play all** and **Shuffle** in folders and YouTube channels: plays the unwatched videos one after another in the chosen order (everything if it has all been watched). A card shows the next video for the last 10 seconds; CH+ goes to the next video without marking the current one as watched.
+
 ## 1.14.1 – 2026-12-12
 
 ### Changed

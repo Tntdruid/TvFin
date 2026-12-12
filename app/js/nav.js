@@ -64,6 +64,7 @@ var Nav = (function () {
 
                 // Use left edge or center (whichever fits best), so left-aligned lists feel natural
                 score = Math.abs(dy) + Math.min(Math.abs(dx), Math.abs(r.left - cr.left)) * 1.5;
+                if (el.hasAttribute('data-prefer')) score -= 100;   // main button of a row of small buttons
             }
             if (score < bestScore) { bestScore = score; best = el; }
         });

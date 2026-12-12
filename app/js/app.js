@@ -306,6 +306,24 @@ var App = (function () {
         });
     }
 
+    // "Play all": plays list[i] and goes on with the next one until the list ends or the user stops
+    async function playQueue(list, i) {
+        var entry = stack[stack.length - 1];
+        if (entry && Nav.current) entry.focusKey = Nav.current.getAttribute('data-key') || entry.focusKey;
+        var full;
+        try { full = withRecentStop(await Api.item(list[i].Id)); } catch (e) {
+            toast(t('error', { e: e.message || e }));
+            render();
+            return;
+        }
+        if (Player.active || stack[stack.length - 1] !== entry) return;   // the user went somewhere else meanwhile
+        Player.start(full, resumeTicks(full), function (last, ended, next, posMs) {
+            rememberStop(last, posMs, ended);
+            if (next) playQueue(list, i + 1);
+            else render();
+        }, { queue: { next: list[i + 1] || null, pos: i + 1, count: list.length } });
+    }
+
     // Start an episode straight away; the info page behind it switches to that episode
     async function playNextEpisode(next) {
         try {
@@ -606,7 +624,7 @@ var App = (function () {
     }
 
     Screens.library = function (params) {
-        var parent = params.item, items = {}, channels = {};
+        var parent = params.item, items = {}, channels = {}, loadingQueue = false;
         var sortable = parent.Type !== 'Series' && parent.Type !== 'Season';
         // Saved sort/view are per folder, and per channel inside a library
         var key = parent.studioId ? parent.Id + ':' + parent.studioId : parent.Id;
@@ -650,6 +668,12 @@ var App = (function () {
                 if (parent.Overview && (parent.Type === 'Series' || parent.Type === 'Season')) {
                     html += '<p class="overview">' + esc(parent.Overview) + '</p>';
                 }
+                // Not for movie and TV libraries; episodes already go on by themselves
+                if (sortable && list.length && parent.CollectionType !== 'movies' && parent.CollectionType !== 'tvshows') {
+                    html += '<div class="play-row">' +
+                        '<div class="btn small primary focusable" data-action="playall" data-key="playall" data-prefer>▶ ' + esc(t('play_all')) + '</div>' +
+                        '<div class="btn small focusable" data-action="shuffle" data-key="shuffle">⇄ ' + esc(t('shuffle')) + '</div></div>';
+                }
                 html += '<div class="grid' + (view === 'list' ? ' list' : '') + '">' +
                     list.map(function (it) { return card(it, isWide(it), 'lib', view); }).join('') + '</div>';
                 if (!list.length) html += '<p class="muted pad">' + esc(t('empty')) + '</p>';
@@ -661,6 +685,17 @@ var App = (function () {
                 else if (a === 'channel') {
                     var st = channels[el.getAttribute('data-id')];
                     go('library', { item: { Id: parent.Id, Name: st.Name, Type: 'Channel', CollectionType: parent.CollectionType, studioId: st.Id, libName: libraryName(parent) } });
+                } else if (a === 'playall' || a === 'shuffle') {
+                    if (loadingQueue) return;
+                    loadingQueue = true;
+                    Api.playlist(parent, params.sort || getSort(key, parent), a === 'shuffle').then(function (vids) {
+                        loadingQueue = false;
+                        if (vids.length) playQueue(vids, 0);
+                        else toast(t('empty'));
+                    }, function (e) {
+                        loadingQueue = false;
+                        toast(t('error', { e: e.message || e }));
+                    });
                 } else if (a === 'group') {
                     setGroup(parent.Id, getGroup(parent.Id) === 'channel' ? 'none' : 'channel');
                     refresh();

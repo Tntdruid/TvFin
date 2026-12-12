@@ -4,6 +4,11 @@
 
 Alle ændringer i TvFin. Opdater TV'et med `./update.sh` på serveren.
 
+## 1.15.0 – 2026-12-12
+
+### Tilføjet
+- **Afspil alle** og **Bland** i mapper og YouTube-kanaler: spiller de usete videoer efter hinanden i den valgte sortering (alle, hvis alt er set). Et kort viser den næste video de sidste 10 sekunder; CH+ går til næste video uden at markere den aktuelle som set.
+
 ## 1.14.1 – 2026-12-12
 
 ### Ændret

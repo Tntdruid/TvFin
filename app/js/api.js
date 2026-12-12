@@ -1,7 +1,7 @@
 /* Jellyfin API client. Written without ?. and ?? so it runs on older Tizen TVs. */
 var Api = (function () {
     var CLIENT = 'TvFin';
-    var VERSION = '1.14.1';
+    var VERSION = '1.15.0';
     var STORE_KEY = 'tvfin';
     var isTizen = !!window.tizen;
     // Android app (android/): a WebView with a native ExoPlayer, reached through window.TvFinAndroid
@@ -326,6 +326,20 @@ var Api = (function () {
         else q += '&SortBy=ParentIndexNumber,IndexNumber,SortName';
         return firstOk('GET', ['/Items?userId=' + state.userId + '&' + q, '/Users/' + state.userId + '/Items?' + q]);
     }
+    // The videos "Play all" plays in a folder/channel (sub-folders too), in the order shown: the unwatched ones,
+    // or all of them if everything has been watched
+    async function playlist(parent, sort, shuffle) {
+        var s = (sort && SORTS[sort.key]) || SORTS.name;
+        var q = 'ParentId=' + parent.Id + '&Recursive=true&IncludeItemTypes=Movie,Video,Episode,MusicVideo&Limit=300' +
+            (parent.studioId ? '&StudioIds=' + parent.studioId : '') +
+            (shuffle ? '&SortBy=Random' : '&SortBy=' + s.by + '&SortOrder=' + (sort && sort.desc ? 'Descending' : 'Ascending')) + '&' + FIELDS;
+        function get(extra) {
+            return firstOk('GET', ['/Items?userId=' + state.userId + '&' + q + extra, '/Users/' + state.userId + '/Items?' + q + extra]);
+        }
+        var r = await get('&Filters=IsUnplayed');
+        if (!r || !r.Items || !r.Items.length) r = await get('');
+        return (r && r.Items) || [];
+    }
     // Studios in a library – for YouTube downloads these are the channels
     function studios(parentId) {
         var q = 'ParentId=' + parentId + '&Recursive=true&SortBy=SortName&Limit=1000&EnableImageTypes=Primary,Thumb&ImageTypeLimit=1';
@@ -589,7 +603,7 @@ var Api = (function () {
         // The player can switch audio tracks itself during direct play (AVPlay, ExoPlayer)
         nativePlayer: isTizen || isAndroid, deviceName: deviceName, connect: connect, logout: logout, validateSession: validateSession,
         qcInitiate: qcInitiate, qcCheck: qcCheck, qcAuthenticate: qcAuthenticate,
-        resume: resume, nextUp: nextUp, views: views, latest: latest, favorites: favorites, children: children,
+        resume: resume, nextUp: nextUp, views: views, latest: latest, favorites: favorites, children: children, playlist: playlist,
         segments: segments, checkUpdate: checkUpdate, version: VERSION,
         similar: similar, personItems: personItems, personImageUrl: personImageUrl, studios: studios, studioCovers: studioCovers,
         switchTo: switchTo, removeAccount: removeAccount, isCurrent: isCurrent, userImageUrl: userImageUrl, item: item, imageUrls: imageUrls, bannerUrls: bannerUrls, chapterImageUrl: chapterImageUrl, backdropUrl: backdropUrl,

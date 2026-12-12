@@ -370,6 +370,7 @@ var Player = (function () {
 
     // ---------- Start / stop ----------
     // opts: { audioIndex, subIndex } – omit to use saved language choices
+    //       queue: { next, pos, count } – playing a list ("Play all"); next is the following item or null
     async function start(item, startTicks, exitCallback, opts) {
         if (active) await teardown(false);
         opts = opts || {};
@@ -380,7 +381,8 @@ var Player = (function () {
         el.sub.textContent = item.SeriesName
             ? 'S' + (item.ParentIndexNumber || 0) + ':E' + (item.IndexNumber || 0) + ' · ' + item.Name
             : (item.ProductionYear || '');
-        el.hint.textContent = t('player_hint');
+        if (opts.queue) el.sub.textContent = opts.queue.pos + ' / ' + opts.queue.count + (item.SeriesName ? ' · ' + el.sub.textContent : '');
+        el.hint.textContent = t('player_hint') + (opts.queue && opts.queue.next ? ' · ' + t('queue_hint') : '');
         el.spinner.classList.remove('hidden');
         showUi(true);
 
@@ -417,12 +419,12 @@ var Player = (function () {
             item: item, info: info, posMs: startMs, started: false,
             audioIndex: tracks.audio, subIndex: tracks.sub,
             burnIn: info.method !== 'DirectPlay' && /SubtitleMethod=Encode/i.test(info.url),
-            segments: []
+            segments: [], queue: opts.queue || null, next: opts.queue ? opts.queue.next : null
         };
         // Intro/credits markers (Jellyfin 10.10+ media segments or the Intro Skipper plugin)
         Api.segments(item.Id).then(function (list) { if (session && session.item === item) session.segments = list; });
         // Next episode (for the in-player "Next episode" card)
-        if (item.Type === 'Episode') {
+        if (item.Type === 'Episode' && !opts.queue) {
             Api.nextEpisode(item).then(function (n) { if (session && session.item === item) session.next = n; }).catch(function () { /* none */ });
         }
         backend = newBackend(false);
@@ -525,6 +527,7 @@ var Player = (function () {
     async function restartWith(opts) {
         if (!session) return;
         var item = session.item, cb = onExit;
+        opts.queue = session.queue;
         var pos = currentMs();
         await teardown(false);
         start(item, pos * TICKS_PER_MS, cb, opts);
@@ -605,7 +608,7 @@ var Player = (function () {
         if (seg.type === 'recap') return t('skip_recap');
         if (seg.type === 'preview') return t('skip_preview');
         // Credits of an episode: go straight to the next episode
-        return session && session.item.Type === 'Episode' ? t('up_next') + ' ▶' : t('skip_credits');
+        return session && session.item.Type === 'Episode' && !session.queue ? t('up_next') + ' ▶' : t('skip_credits');
     }
 
     // Show the skip button while the position is inside a segment (not in its last second)
@@ -657,7 +660,8 @@ var Player = (function () {
         var list = session.segments || [];
         for (var i = 0; i < list.length; i++) if (list[i].type === 'outro') return list[i].startMs;
         var d = durMs();
-        return d ? d - UPNEXT_FALLBACK : Infinity;
+        // A list of videos usually has no credits: let the countdown end with the video instead of cutting it short
+        return d ? d - (session.queue ? UPNEXT_COUNTDOWN : UPNEXT_FALLBACK) : Infinity;
     }
 
     function updateUpNext(ms) {
@@ -670,14 +674,14 @@ var Player = (function () {
             var img = Api.imageUrls(n, true, 300);
             el.upnext.innerHTML = '<div class="un-label" id="un-count"></div>' +
                 '<div class="un-img">' + (img.length ? '<img class="poster-img" src="' + esc(img[0]) + '" data-alt="' + esc(img.slice(1).join('|')) + '" onerror="App.imgErr(this)" alt="">' : '') + '</div>' +
-                '<div class="un-title">' + esc('S' + (n.ParentIndexNumber || 0) + ':E' + (n.IndexNumber || 0) + ' · ' + n.Name) + '</div>' +
+                '<div class="un-title">' + esc((n.Type === 'Episode' ? 'S' + (n.ParentIndexNumber || 0) + ':E' + (n.IndexNumber || 0) + ' · ' : '') + n.Name) + '</div>' +
                 '<div class="un-hint">OK ▶ ' + esc(t('play_now')) + ' &nbsp;·&nbsp; ' + esc(t('back_hide')) + '</div>';
             el.upnext.classList.remove('hidden');
         }
         // Counts playback time, so it pauses when the video is paused
         var left = Math.max(0, Math.ceil((upNextDeadline - ms) / 1000));
         var c = document.getElementById('un-count');
-        if (c) c.textContent = t('up_next') + ' · ' + t('starts_in', { n: left });
+        if (c) c.textContent = t(session.queue ? 'up_next_video' : 'up_next') + ' · ' + t('starts_in', { n: left });
         if (ms >= upNextDeadline) playNextNow();
     }
 
@@ -748,6 +752,9 @@ var Player = (function () {
             case 417: seekBy(30000); return true;                       // Fast forward
             case 38: openMenu(); return true;                           // Up: audio/subtitles
             case 40: showUi(); return true;
+            case 427:                                                   // CH +: next in the list (not marked as watched)
+                if (session && session.queue && session.next) stop(false, session.next);
+                return true;
             case 10009: case 27: case 8:
                 if (upNextShown) { session.nextDismissed = true; hideUpNext(); return true; }
                 stop(); return true;                                    // Back

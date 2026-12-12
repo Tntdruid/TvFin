@@ -73,6 +73,9 @@ body:not(.playing) #av-player { display: none; }
 }
 .topbar .who { flex: 1; margin-left: 30px; color: var(--muted); font-size: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* "Play all" / "Shuffle" above a folder's videos */
+.play-row { padding: 14px 64px 0; }
+
 /* ---------- Buttons / input ---------- */
 .btn {
     display: inline-block;

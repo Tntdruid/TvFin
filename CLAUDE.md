@@ -35,6 +35,13 @@ billeder i `/srv/ytdl/avatars` navngivet efter kanalen) uploader kanalbilleder s
 Filer uden navne-match får de mest lignende studienavne vist (difflib + "den ene indeholder den anden"); `--fuzzy` bruger
 et klart bedste match (≥ 85 % og ≥ 10 point foran nr. 2), dog aldrig et studie, der har sin egen fil.
 
+## Afspil alle / Bland
+
+`Api.playlist` henter de usete videoer rekursivt (alle, hvis alt er set; højst 300), `playQueue(list, i)` i `app.js` spiller dem, og
+`Player.start(..., { queue: { next, pos, count } })` viser "Næste video"-kortet de sidste 10 sek. CH+ = næste uden at markere som
+set; Tilbage på kortet = stop efter denne video. Vises ikke for film-/seriebiblioteker, serier og sæsoner.
+Sponsorer klippes ud ved download i `D:\OneDrive\Code Stuff\AutoYTDownload` (`sponsorblock` pr. kanal), ikke her.
+
 ## Regler for koden
 
 - **Ældre Tizen-tv:** ingen `?.` og ingen `??`, ingen nye browser-API'er uden fallback. Kommentarer står allerede
