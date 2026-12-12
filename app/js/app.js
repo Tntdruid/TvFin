@@ -118,7 +118,7 @@ var App = (function () {
         return '<span class="poster-fallback">' + esc(it.Name) + '</span>' +
             (urls.length ? '<img class="poster-img" src="' + esc(urls[0]) + '" data-alt="' + esc(urls.slice(1).join('|')) +
                 '" onerror="App.imgErr(this)" alt="">' : '') +
-            (ud.Played ? '<span class="badge">✓</span>' : countBadge(it)) +
+            (ud.Played ? '<span class="badge">✓</span>' : countBadge(it)) + folderCount(it) +
             (pct > 0 && pct < 100 ? '<div class="progress"><i style="width:' + pct + '%"></i></div>' : '');
     }
 
@@ -127,13 +127,13 @@ var App = (function () {
         var n = (it.Type === 'Series' || it.Type === 'Season') && (it.UserData || {}).UnplayedItemCount;
         return n > 0 ? '<span class="count-badge">' + n + '</span>' : '';
     }
-    // Other folders (and channels) get their item count after the name: "Kelly Hays (5)"
+    // Other folders (and channels) show their item count on the picture, where a long name cannot hide it
     function folderCount(it) {
         if (!it.IsFolder || /^(Series|Season|CollectionFolder|UserView)$/.test(it.Type)) return '';
-        return countSuffix(it.ChildCount);
+        return sizeBadge(it.ChildCount);
     }
-    function countSuffix(n) {
-        return parseInt(n, 10) > 0 ? ' <span class="count">(' + esc(n) + ')</span>' : '';
+    function sizeBadge(n) {
+        return parseInt(n, 10) > 0 ? '<span class="size-badge"><i></i>' + esc(n) + '</span>' : '';
     }
 
     // mode: undefined/'auto' | 'poster' | 'posterCard' | 'thumb' | 'thumbCard' | 'banner' | 'list'
@@ -210,7 +210,7 @@ var App = (function () {
         var tx = cardTexts(it, keyPrefix);
         return '<div class="' + cls + '" data-key="' + keyPrefix + '-' + it.Id + '" data-id="' + it.Id + '" data-action="item">' +
             '<div class="poster">' + imageBlock(it, urls) + '</div>' +
-            '<div class="card-title">' + esc(tx.title) + folderCount(it) + '</div>' +
+            '<div class="card-title">' + esc(tx.title) + '</div>' +
             (tx.sub ? '<div class="card-sub">' + esc(tx.sub) + '</div>' : '') + '</div>';
     }
 
@@ -224,7 +224,7 @@ var App = (function () {
         var overview = it.Overview ? it.Overview.replace(/<[^>]+>/g, ' ') : '';
         return '<div class="list-item focusable" data-key="' + keyPrefix + '-' + it.Id + '" data-id="' + it.Id + '" data-action="item">' +
             '<div class="list-img' + (wide ? ' wide' : '') + '">' + imageBlock(it, Api.imageUrls(it, wide, wide ? 240 : 300)) + '</div>' +
-            '<div class="list-text"><div class="card-title">' + esc(tx.title) + folderCount(it) + '</div>' +
+            '<div class="list-text"><div class="card-title">' + esc(tx.title) + '</div>' +
             (meta.length ? '<div class="card-sub">' + esc(meta.join('  ·  ')) + '</div>' : '') +
             (overview ? '<div class="list-overview">' + esc(overview) + '</div>' : '') +
             '</div></div>';
@@ -601,7 +601,8 @@ var App = (function () {
         return '<div class="card channel focusable" data-action="channel" data-id="' + esc(st.Id) + '" data-key="ch-' + esc(st.Id) + '">' +
             '<div class="poster"><span class="poster-fallback initials">' + initials(st.Name) + '</span>' +
             (urls.length ? '<img class="poster-img" src="' + esc(urls[0]) + '" data-alt="' + esc(urls.slice(1).join('|')) + '" onerror="App.imgErr(this)" alt="">' : '') +
-            '</div><div class="card-title">' + esc(st.Name) + (count ? countSuffix(count + (more ? '+' : '')) : '') + '</div></div>';
+            (count ? sizeBadge(count + (more ? '+' : '')) : '') +
+            '</div><div class="card-title">' + esc(st.Name) + '</div></div>';
     }
 
     Screens.library = function (params) {

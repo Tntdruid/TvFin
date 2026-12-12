@@ -219,7 +219,7 @@ body:not(.playing) #av-player { display: none; }
     border-radius: 10px; overflow: hidden; background: var(--card);
 }
 .list-img.wide { width: 280px; height: 158px; }
-/* Unwatched episodes on series, like Jellyfin; other folders show "(n)" after the name */
+/* Unwatched episodes on series, like Jellyfin; other folders have .size-badge */
 .count-badge {
     position: absolute; right: 10px; top: 10px;
     min-width: 40px; height: 40px; line-height: 40px; padding: 0 8px; border-radius: 20px;
@@ -227,7 +227,19 @@ body:not(.playing) #av-player { display: none; }
     box-sizing: border-box;
 }
 .list-img .count-badge { min-width: 30px; height: 30px; line-height: 30px; font-size: 18px; right: 6px; top: 6px; }
-.card-title .count { color: var(--muted); font-weight: 400; }
+/* How many items a folder/channel holds; the folder is drawn in CSS (older Tizen fonts have no emoji) */
+.size-badge {
+    position: absolute; right: 10px; bottom: 14px;
+    height: 40px; line-height: 40px; padding: 0 12px 0 44px; border-radius: 8px;
+    background: rgba(0,0,0,.8); font-size: 24px; font-weight: 700; color: #fff; white-space: nowrap;
+}
+.size-badge i { position: absolute; left: 12px; top: 14px; width: 22px; height: 15px; background: #fff; border-radius: 2px; }
+.size-badge i:before {
+    content: ''; position: absolute; left: 0; top: -4px; width: 10px; height: 6px;
+    background: #fff; border-radius: 2px 2px 0 0;
+}
+.list-img .size-badge { right: 6px; bottom: 10px; height: 30px; line-height: 30px; padding: 0 8px 0 36px; font-size: 18px; }
+.list-img .size-badge i { left: 8px; top: 9px; }
 .list-img .badge { width: 32px; height: 32px; line-height: 32px; font-size: 20px; right: 6px; top: 6px; }
 .list-img .poster-fallback { font-size: 18px; }
 .list-text { flex: 1; margin-left: 28px; min-width: 0; }
@@ -455,6 +467,8 @@ body:not(.playing) #upnext-card { display: none; }
 .card.channel { width: 240px; }
 .card.channel .poster { padding-top: 100%; border-radius: 50%; }
 .card.channel .card-title { text-align: center; }
+/* round picture: a corner would be clipped */
+.card.channel .size-badge { right: auto; left: 50%; bottom: 16px; -webkit-transform: translateX(-50%); transform: translateX(-50%); }
 
 /* Cast and person page */
 .card.person { width: 220px; }

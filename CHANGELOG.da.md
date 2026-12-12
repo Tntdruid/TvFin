@@ -4,6 +4,11 @@
 
 Alle ændringer i TvFin. Opdater TV'et med `./update.sh` på serveren.
 
+## 1.14.1 – 2026-12-12
+
+### Ændret
+- Antallet af videoer i en mappe eller kanal vises nu på billedet i stedet for efter navnet, så et langt navn ikke længere kan skjule det.
+
 ## 1.14.0 – 2026-12-11
 
 ### Tilføjet

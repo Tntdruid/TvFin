@@ -4,6 +4,11 @@
 
 All changes to TvFin. Update the TV by running `./update.sh` on the server.
 
+## 1.14.1 – 2026-12-12
+
+### Changed
+- The number of videos in a folder or channel is now shown on the picture instead of after the name, so a long name can no longer hide it.
+
 ## 1.14.0 – 2026-12-11
 
 ### Added
