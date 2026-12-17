@@ -4,6 +4,12 @@
 
 Alle ændringer i TvFin. Opdater TV'et med `./update.sh` på serveren.
 
+## 1.16.1 – 2026-12-17
+
+### Rettet
+- Installationen fejlede på nogle Docker-servere med "unable to allocate file descriptor table – out of memory".
+- `update.sh` skelner nu mellem et tv, der ikke svarer, og en installation, der fejlede.
+
 ## 1.16.0 – 2026-12-17
 
 ### Tilføjet

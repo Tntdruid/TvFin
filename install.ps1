@@ -17,7 +17,10 @@ $app = (Join-Path $root 'app')
 $scripts = (Join-Path $root 'scripts')
 $dist = (Join-Path $root 'dist')
 
+# --ulimit: the old Java in the container reserves memory for every file it may open, and runs out of memory
+# ("unable to allocate file descriptor table") where Docker sets no real limit
 docker run --rm `
+    --ulimit nofile=65536:65536 `
     -v "${app}:/src:ro" `
     -v "${scripts}:/scripts:ro" `
     -v "${dist}:/out" `

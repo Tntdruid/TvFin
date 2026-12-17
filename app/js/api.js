@@ -1,7 +1,7 @@
 /* Jellyfin API client. Written without ?. and ?? so it runs on older Tizen TVs. */
 var Api = (function () {
     var CLIENT = 'TvFin';
-    var VERSION = '1.16.0';
+    var VERSION = '1.16.1';
     var STORE_KEY = 'tvfin';
     var isTizen = !!window.tizen;
     // Android app (android/): a WebView with a native ExoPlayer, reached through window.TvFinAndroid
