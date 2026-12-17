@@ -10,7 +10,6 @@
 - **New from your channels** on the home screen: the newest unwatched video of each YouTube channel
 - **Delete a video** from its info page, with a confirmation (the Jellyfin user must be allowed to delete media)
 - **Cast** with photos, actor pages with their movies and series, and **More like this**
-- **Funscript sessions** from the Funscript Session PC app, with the Handy in sync, tempo, vibrators/strokers via Intiface and the voice coach
 - **Skip intro / credits** – needs Jellyfin 10.10+ with a media segment provider (e.g. the [Intro Skipper](https://github.com/intro-skipper/intro-skipper) plugin)
 - Tells you on the home screen when a newer TvFin is on GitHub
 - **Android version** (Android TV, tablets, phones) with ExoPlayer, e.g. for 4K – see [android/README.md](android/README.md)
