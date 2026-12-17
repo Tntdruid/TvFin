@@ -1,7 +1,7 @@
 /* Jellyfin API client. Written without ?. and ?? so it runs on older Tizen TVs. */
 var Api = (function () {
     var CLIENT = 'TvFin';
-    var VERSION = '1.15.1';
+    var VERSION = '1.16.0';
     var STORE_KEY = 'tvfin';
     var isTizen = !!window.tizen;
     // Android app (android/): a WebView with a native ExoPlayer, reached through window.TvFinAndroid
@@ -319,7 +319,8 @@ var Api = (function () {
         var q = 'ParentId=' + parent.Id + '&Limit=1000&' + FIELDS;
         var s = sort && SORTS[sort.key];
         var sortQ = s ? '&SortBy=' + s.by + '&SortOrder=' + (sort.desc ? 'Descending' : 'Ascending') : '&SortBy=SortName';
-        if (parent.studioId) q += '&StudioIds=' + parent.studioId + '&Recursive=true&IncludeItemTypes=Movie,Video,Episode,MusicVideo' + sortQ;
+        if (parent.videoIds) q = 'Ids=' + parent.videoIds.join(',') + '&' + FIELDS + sortQ;
+        else if (parent.studioId) q += '&StudioIds=' + parent.studioId + '&Recursive=true&IncludeItemTypes=Movie,Video,Episode,MusicVideo' + sortQ;
         else if (parent.CollectionType === 'movies') q += '&Recursive=true&IncludeItemTypes=Movie' + sortQ;
         else if (parent.CollectionType === 'tvshows') q += '&Recursive=true&IncludeItemTypes=Series' + sortQ;
         else if (s) q += sortQ;
@@ -330,7 +331,8 @@ var Api = (function () {
     // or all of them if everything has been watched
     async function playlist(parent, sort, shuffle) {
         var s = (sort && SORTS[sort.key]) || SORTS.name;
-        var q = 'ParentId=' + parent.Id + '&Recursive=true&IncludeItemTypes=Movie,Video,Episode,MusicVideo&Limit=300' +
+        var q = (parent.videoIds ? 'Ids=' + parent.videoIds.join(',') : 'ParentId=' + parent.Id + '&Recursive=true') +
+            '&IncludeItemTypes=Movie,Video,Episode,MusicVideo&Limit=300' +
             (parent.studioId ? '&StudioIds=' + parent.studioId : '') +
             (shuffle ? '&SortBy=Random' : '&SortBy=' + s.by + '&SortOrder=' + (sort && sort.desc ? 'Descending' : 'Ascending')) + '&' + FIELDS;
         function get(extra) {
@@ -348,15 +350,39 @@ var Api = (function () {
     // The newest video of each studio/channel in a library, in one request: { studioId or name: item }.
     // Used as the channel's picture, since YouTube channels rarely have a studio image of their own.
     // map.__counts has the number of videos per studio (map.__more: the library had more than were fetched).
+    // map.__folders: the top folders with videos that have no studio, [{ Id, Name, ImageTags, count, cover }], and
+    // map.__rest: { ids, count, cover } for such videos outside any folder. map.__in: studio -> ids of its folders.
     async function studioCovers(parentId) {
         var q = 'ParentId=' + parentId + '&Recursive=true&IncludeItemTypes=Movie,Video,Episode,MusicVideo' +
-            '&SortBy=DateCreated&SortOrder=Descending&Limit=3000&Fields=Studios&EnableImageTypes=Primary,Thumb,Backdrop&ImageTypeLimit=1';
-        var r = await firstOk('GET', ['/Items?userId=' + state.userId + '&' + q, '/Users/' + state.userId + '/Items?' + q]);
-        var map = {}, counts = {};
+            '&SortBy=DateCreated&SortOrder=Descending&Limit=3000&Fields=Studios,ParentId&EnableImageTypes=Primary,Thumb,Backdrop&ImageTypeLimit=1';
+        var fq = 'ParentId=' + parentId + '&Recursive=true&IncludeItemTypes=Folder&Limit=3000&Fields=ParentId&EnableImageTypes=Primary&ImageTypeLimit=1';
+        var both = await Promise.all([
+            firstOk('GET', ['/Items?userId=' + state.userId + '&' + q, '/Users/' + state.userId + '/Items?' + q]),
+            firstOk('GET', ['/Items?userId=' + state.userId + '&' + fq, '/Users/' + state.userId + '/Items?' + fq]).catch(function () { return null; })
+        ]);
+        var r = both[0], map = {}, counts = {}, folders = {}, inFolders = {};
+        var rest = { ids: [], count: 0, cover: null };
         var items = (r && r.Items) || [];
+        ((both[1] && both[1].Items) || []).forEach(function (f) { folders[f.Id] = f; });
+        function topFolder(id) {
+            var f = folders[id];
+            for (var i = 0; f && folders[f.ParentId] && i < 20; i++) f = folders[f.ParentId];
+            return f;
+        }
         items.forEach(function (it) {
+            var top = topFolder(it.ParentId), named = it.Studios && it.Studios.length;
+            if (top) {
+                top.count = (top.count || 0) + 1;
+                if (!top.cover) top.cover = it;
+                if (!named) top.unnamed = true;
+            } else if (!named) {
+                rest.count++;
+                if (!rest.cover) rest.cover = it;
+                if (rest.ids.length < 200) rest.ids.push(it.Id);   // sent in the address, which has a limited length
+            }
             (it.Studios || []).forEach(function (s) {
                 var k = s.Id || s.Name;
+                if (k) (inFolders[k] = inFolders[k] || {})[top ? top.Id : ''] = true;
                 if (k && !map[k]) map[k] = it;
                 if (s.Name && !map[s.Name]) map[s.Name] = it;
                 if (k) counts[k] = (counts[k] || 0) + 1;
@@ -364,6 +390,9 @@ var Api = (function () {
             });
         });
         map.__counts = counts;
+        map.__in = inFolders;
+        map.__rest = rest;
+        map.__folders = Object.keys(folders).map(function (id) { return folders[id]; }).filter(function (f) { return f.unnamed; });
         map.__more = !!(r && r.TotalRecordCount > items.length);
         return map;
     }
@@ -402,6 +431,45 @@ var Api = (function () {
         return firstOk(played ? 'POST' : 'DELETE',
             ['/UserPlayedItems/' + id + '?userId=' + state.userId, '/Users/' + state.userId + '/PlayedItems/' + id]);
     }
+    // Deletes the item and its files. A sleeping NAS can take a while to answer.
+    function deleteItem(id) { return request('DELETE', '/Items/' + id, undefined, undefined, 60000); }
+
+    // What Jellyfin removes from the disk with this video: a video that is alone in its folder takes the WHOLE folder
+    // with it. Returns { kind: 'file' | 'folder' | 'others' | 'unknown', folder: name }; 'others': the folder also
+    // has sub-folders with videos, which would be lost.
+    async function deleteScope(it) {
+        function dir(p) { return String(p || '').replace(/[\\\/][^\\\/]*$/, ''); }
+        var path = it.Path || (it.MediaSources && it.MediaSources[0] && it.MediaSources[0].Path);
+        if (!path || !it.ParentId || !/[\\\/]/.test(path)) return { kind: 'unknown', folder: '' };
+        var own = dir(path), name = own.split(/[\\\/]/).pop();
+        var q = 'ParentId=' + it.ParentId + '&Recursive=true&IncludeItemTypes=Movie,Video,Episode,MusicVideo&Limit=5000&Fields=Path&EnableImages=false';
+        var r = await firstOk('GET', ['/Items?userId=' + state.userId + '&' + q, '/Users/' + state.userId + '/Items?' + q]);
+        var same = false, deeper = false;
+        ((r && r.Items) || []).forEach(function (o) {
+            if (o.Id === it.Id || !o.Path) return;
+            if (dir(o.Path) === own) same = true;
+            else if (o.Path.indexOf(own + '/') === 0 || o.Path.indexOf(own + '\\') === 0) deeper = true;
+        });
+        return { kind: same ? 'file' : deeper ? 'others' : 'folder', folder: name };
+    }
+
+    // The newest unwatched video of each channel (studio, otherwise folder) in a library, newest channel first
+    async function newFromChannels(parentId, skip) {
+        var q = 'ParentId=' + parentId + '&Recursive=true&IncludeItemTypes=Movie,Video,Episode,MusicVideo&Filters=IsUnplayed' +
+            '&SortBy=DateCreated&SortOrder=Descending&Limit=500&Fields=Studios,ParentId,PrimaryImageAspectRatio,ProductionYear' +
+            '&EnableImageTypes=Primary,Thumb,Backdrop&ImageTypeLimit=1';
+        var r = await firstOk('GET', ['/Items?userId=' + state.userId + '&' + q, '/Users/' + state.userId + '/Items?' + q]);
+        var seen = {}, out = [];
+        ((r && r.Items) || []).forEach(function (it) {
+            var s = it.Studios && it.Studios[0], k = s ? s.Id || s.Name : it.ParentId;
+            if (!k || seen[k] || (skip && skip[it.Id]) || out.length >= 20) return;
+            seen[k] = true;
+            it.channelName = s ? s.Name : '';
+            out.push(it);
+        });
+        return out;
+    }
+
     function setFavorite(id, fav) {
         return firstOk(fav ? 'POST' : 'DELETE',
             ['/UserFavoriteItems/' + id + '?userId=' + state.userId, '/Users/' + state.userId + '/FavoriteItems/' + id]);
@@ -607,7 +675,7 @@ var Api = (function () {
         segments: segments, checkUpdate: checkUpdate, version: VERSION,
         similar: similar, personItems: personItems, personImageUrl: personImageUrl, studios: studios, studioCovers: studioCovers,
         switchTo: switchTo, removeAccount: removeAccount, isCurrent: isCurrent, userImageUrl: userImageUrl, item: item, imageUrls: imageUrls, bannerUrls: bannerUrls, chapterImageUrl: chapterImageUrl, backdropUrl: backdropUrl,
-        setPlayed: setPlayed, setFavorite: setFavorite, setPosition: setPosition, search: search, nextEpisode: nextEpisode,
+        setPlayed: setPlayed, setFavorite: setFavorite, deleteItem: deleteItem, deleteScope: deleteScope, newFromChannels: newFromChannels, setPosition: setPosition, search: search, nextEpisode: nextEpisode,
         subtitleUrl: subtitleUrl, savePrefs: savePrefs, SORTS: SORTS,
         playbackInfo: playbackInfo, report: report, stopEncoding: stopEncoding
     };

@@ -105,6 +105,8 @@ var App = (function () {
             title = it.SeriesName || it.Name;
             sub = 'S' + (it.ParentIndexNumber || 0) + ':E' + (it.IndexNumber || 0) + ' · ' + it.Name;
             if (keyPrefix === 'lib') { title = (it.IndexNumber ? it.IndexNumber + '. ' : '') + it.Name; sub = ''; }
+        } else if (it.channelName && keyPrefix.indexOf('new-') === 0) {
+            sub = it.channelName;
         } else if (it.ProductionYear && !it.IsFolder) {
             sub = String(it.ProductionYear);
         }
@@ -482,6 +484,13 @@ var App = (function () {
                 var latestLibs = libs.filter(function (v) { return v.CollectionType !== 'boxsets'; });
                 var more = await Promise.all([Api.favorites().catch(function () { return { Items: [] }; })].concat(
                     latestLibs.map(function (v) { return Api.latest(v.Id).catch(function () { return []; }); })));
+                // Newest unwatched video of each channel, for YouTube libraries and those grouped by channel
+                var chanLibs = latestLibs.filter(function (v) {
+                    return v.CollectionType !== 'tvshows' && (/youtube/i.test(v.Name) || getGroup(v.Id) === 'channel');
+                });
+                var fresh = await Promise.all(chanLibs.map(function (v) {
+                    return Api.newFromChannels(v.Id, resumeIds).catch(function () { return []; });
+                }));
                 var favs = keep((more[0] && more[0].Items) || []);
 
                 var acc = { userName: Api.state.userName, userId: Api.state.userId, server: Api.state.server, imageTag: Api.state.imageTag };
@@ -496,6 +505,9 @@ var App = (function () {
                 html += row(t('next_up'), next, true, 'next');
                 html += row(t('libraries'), libs, true, 'lib');
                 html += row(t('favorites'), favs, 'auto', 'fav');
+                chanLibs.forEach(function (v, i) {
+                    html += row(t('new_channels') + (chanLibs.length > 1 ? ' – ' + v.Name : ''), keep(fresh[i]), 'auto', 'new-' + v.Id);
+                });
                 latestLibs.forEach(function (v, i) {
                     var list = more[i + 1];
                     list = keep((list && list.Items) || list || []);
@@ -623,11 +635,36 @@ var App = (function () {
             '</div><div class="card-title">' + esc(st.Name) + '</div></div>';
     }
 
+    // Videos without a channel (studio) in Jellyfin, e.g. downloaded with another tool, are grouped by their folder.
+    // A channel whose videos all are in a folder of the same name becomes one card with everything in that folder.
+    function withFolders(sts, covers) {
+        function plain(s) { return String(s || '').toLowerCase().replace(/[\s_.,:;!?'"()|\-\u2013\u2014\u2019]+/g, ''); }
+        var out = sts.slice();
+        (covers.__folders || []).forEach(function (f) {
+            var card = { Id: f.Id, Name: f.Name, ImageTags: f.ImageTags, folderId: f.Id, count: f.count, cover: f.cover };
+            for (var i = 0; i < out.length; i++) {
+                var st = out[i], where = covers.__in[st.Id] || covers.__in[st.Name] || {};
+                if (st.folderId || plain(st.Name) !== plain(f.Name)) continue;
+                if (Object.keys(where).some(function (id) { return id !== f.Id; })) continue;   // also has videos elsewhere
+                card.Id = st.Id; card.Name = st.Name;
+                if (st.ImageTags && st.ImageTags.Primary) card.ImageTags = st.ImageTags;
+                else card.Id = f.Id;
+                out.splice(i, 1);
+                break;
+            }
+            out.push(card);
+        });
+        out.sort(function (a, b) { return a.Name.toLowerCase().localeCompare(b.Name.toLowerCase()); });
+        var rest = covers.__rest;
+        if (rest && rest.count) out.push({ Id: 'rest', Name: t('no_channel'), videoIds: rest.ids, count: rest.count, cover: rest.cover });
+        return out;
+    }
+
     Screens.library = function (params) {
         var parent = params.item, items = {}, channels = {}, loadingQueue = false;
         var sortable = parent.Type !== 'Series' && parent.Type !== 'Season';
         // Saved sort/view are per folder, and per channel inside a library
-        var key = parent.studioId ? parent.Id + ':' + parent.studioId : parent.Id;
+        var key = parent.studioId ? parent.Id + ':' + parent.studioId : parent.videoIds ? parent.Id + ':rest' : parent.Id;
         // Only whole libraries (not shows, which are already grouped by series) can be grouped by channel
         var groupable = !parent.studioId && (parent.Type === 'CollectionFolder' || parent.Type === 'UserView') && parent.CollectionType !== 'tvshows';
         return {
@@ -646,9 +683,11 @@ var App = (function () {
                     var res = await Promise.all([Api.studios(parent.Id),
                         Api.studioCovers(parent.Id).catch(function () { return {}; })]);
                     var sts = (res[0] && res[0].Items) || [], covers = res[1];
+                    if (parent.CollectionType !== 'movies') sts = withFolders(sts, covers);
                     sts.forEach(function (st) { channels[st.Id] = st; });
                     html += '</header><div class="grid">' + sts.map(function (st) {
                         var counts = covers.__counts || {};
+                        if (st.count) return channelCard(st, st.cover, st.count, covers.__more);
                         return channelCard(st, covers[st.Id] || covers[st.Name], counts[st.Id] || counts[st.Name], covers.__more);
                     }).join('') + '</div>';
                     if (!sts.length) html += '<p class="muted pad">' + esc(t('no_channels')) + '</p>';
@@ -684,7 +723,9 @@ var App = (function () {
                 if (a === 'item') { var picked = items[el.getAttribute('data-id')]; if (picked && picked.IsFolder && libraryName(parent)) picked.libName = libraryName(parent); openItem(picked); }
                 else if (a === 'channel') {
                     var st = channels[el.getAttribute('data-id')];
-                    go('library', { item: { Id: parent.Id, Name: st.Name, Type: 'Channel', CollectionType: parent.CollectionType, studioId: st.Id, libName: libraryName(parent) } });
+                    if (st.folderId) go('library', { item: { Id: st.folderId, Name: st.Name, Type: 'Folder', IsFolder: true, libName: libraryName(parent) } });
+                    else if (st.videoIds) go('library', { item: { Id: parent.Id, Name: st.Name, Type: 'Channel', videoIds: st.videoIds, libName: libraryName(parent) } });
+                    else go('library', { item: { Id: parent.Id, Name: st.Name, Type: 'Channel', CollectionType: parent.CollectionType, studioId: st.Id, libName: libraryName(parent) } });
                 } else if (a === 'playall' || a === 'shuffle') {
                     if (loadingQueue) return;
                     loadingQueue = true;
@@ -733,6 +774,44 @@ var App = (function () {
             (p.Role ? '<div class="card-sub">' + esc(p.Role) + '</div>' : '') + '</div>';
     }
 
+    function sizeText(bytes) {
+        var gb = bytes / 1073741824;
+        var s = gb >= 1 ? gb.toFixed(1) + ' GB' : Math.max(1, Math.round(bytes / 1048576)) + ' MB';
+        return t('time_sep') === '.' ? s.replace('.', ',') : s;
+    }
+
+    // Popup before deleting a video for good. Cancel has the focus, so a stray OK does nothing.
+    async function confirmDelete(it) {
+        var entry = stack[stack.length - 1];
+        var scope = await Api.deleteScope(it);
+        if (stack[stack.length - 1] !== entry || dialog || Player.active) return;
+        if (scope.kind === 'others') { toast(t('delete_others', { f: scope.folder })); return; }
+        var size = 0;
+        (it.MediaSources || []).forEach(function (m) { size += m.Size || 0; });
+        var warn = [];
+        if (scope.kind === 'folder') warn.push(t('delete_folder', { f: scope.folder }));
+        if (scope.kind === 'unknown') warn.push(t('delete_unknown'));
+        if (!(it.UserData && it.UserData.Played)) warn.push(t('delete_unwatched'));
+        openDialog(
+            '<h2>' + esc(t('delete_title')) + '</h2>' +
+            '<p><b>' + esc(it.Name) + '</b>' + (size ? ' · ' + esc(sizeText(size)) : '') + '</p>' +
+            '<p class="muted">' + esc(t('delete_text')) + '</p>' +
+            warn.map(function (w) { return '<p class="dialog-warn">' + esc(w) + '</p>'; }).join('') +
+            '<div class="btn focusable" data-action="cancel">' + esc(t('cancel')) + '</div>' +
+            '<div class="btn danger focusable" data-action="confirm">' + esc(t('delete_yes')) + '</div>',
+            function (a) {
+                closeDialog();
+                if (a !== 'confirm') return;
+                toast(t('deleting'));
+                Api.deleteItem(it.Id).then(function () {
+                    toast(t('deleted', { n: it.Name }));
+                    if (stack[stack.length - 1] === entry && !Player.active) { stack.pop(); render(); }
+                }, function (e) {
+                    toast(e.status === 401 || e.status === 403 ? t('delete_denied') : t('delete_failed', { e: e.message || e }));
+                });
+            });
+    }
+
     Screens.detail = function (params, entry) {
         var it = params.item;
         var items = {};   // "More like this" items by id
@@ -779,6 +858,7 @@ var App = (function () {
                         : '<div class="btn primary focusable" data-action="play" data-key="play">▶ ' + esc(t('play')) + '</div>') +
                     '<div class="btn icon focusable' + (ud.Played ? ' on' : '') + '" data-action="played" data-key="played">✓<span class="tip">' + esc(ud.Played ? t('played') : t('mark_played')) + '</span></div>' +
                     '<div class="btn icon focusable' + (ud.IsFavorite ? ' on' : '') + '" data-action="fav" data-key="fav">' + (ud.IsFavorite ? '♥' : '♡') + '<span class="tip">' + esc(t('favorite')) + '</span></div>' +
+                    (it.CanDelete && !it.IsFolder ? '<div class="btn focusable" data-action="delete" data-key="delete">' + esc(t('delete')) + '</div>' : '') +
                     '</div></div></div>';
 
                 // Details
@@ -856,6 +936,7 @@ var App = (function () {
                     if (a === 'play') play(it, resumeTicks(it));
                     else if (a === 'restart') play(it, 0);
                     else if (a === 'chapter') play(it, it.Chapters[+el.getAttribute('data-index')].StartPositionTicks);
+                    else if (a === 'delete') await confirmDelete(it);
                     else if (a === 'played') { await Api.setPlayed(it.Id, !ud.Played); refresh(); }
                     else if (a === 'fav') { await Api.setFavorite(it.Id, !ud.IsFavorite); refresh(); }
                 } catch (e) {

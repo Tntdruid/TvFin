@@ -4,6 +4,15 @@
 
 All changes to TvFin. Update the TV by running `./update.sh` on the server.
 
+## 1.16.0 – 2026-12-17
+
+### Added
+- **Delete a video** from its info page, with a confirmation popup showing the title and size. Jellyfin deletes the whole folder when a video is alone in it: the popup says so, and TvFin refuses if sub-folders have other videos. The button is only shown when the Jellyfin user is allowed to delete media.
+- **New from your channels** on the home screen: the newest unwatched video of each channel.
+
+### Fixed
+- *Group: Channel* left out videos without a channel (studio) in Jellyfin. They are now grouped by their folder, and loose videos are under "No channel".
+
 ## 1.15.1 – 2026-12-17
 
 ### Changed

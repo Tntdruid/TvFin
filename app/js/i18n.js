@@ -20,7 +20,7 @@ var I18n = (function () {
             off: 'Fra', player_hint: '◀ ▶ spol 10 sek · ▲ lyd og undertekster · OK pause · Tilbage stop',
             start_error: 'Kunne ikke starte afspilning: {e}', play_error: 'Afspilningsfejl: {e}',
             no_source: 'Ingen afspillelig kilde', cannot_play: 'Serveren kan ikke afspille denne fil',
-            up_next: 'Næste afsnit', up_next_video: 'Næste video', play_all: 'Afspil alle', shuffle: 'Bland', queue_hint: 'CH+ næste video', starts_in: 'Starter om {n} sek', play_now: 'Afspil nu', cancel: 'Annuller',
+            new_channels: 'Nyt fra dine kanaler', delete: 'Slet', delete_title: 'Slet videoen?', delete_text: 'Filen slettes fra serveren for alle brugere. Det kan ikke fortrydes.', delete_folder: 'Videoen ligger alene i mappen «{f}», så Jellyfin sletter hele mappen med alt indhold.', delete_unknown: 'Ligger videoen alene i sin mappe, sletter Jellyfin hele mappen.', delete_unwatched: 'Du har ikke set videoen færdig.', delete_others: 'Kan ikke slettes herfra: Jellyfin ville slette hele mappen «{f}», og den har andre videoer i undermapper.', delete_yes: 'Slet for altid', deleting: 'Sletter…', deleted: 'Slettet: {n}', delete_denied: 'Din Jellyfin-bruger har ikke lov til at slette her.', delete_failed: 'Kunne ikke slette: {e}', up_next: 'Næste afsnit', up_next_video: 'Næste video', play_all: 'Afspil alle', shuffle: 'Bland', queue_hint: 'CH+ næste video', starts_in: 'Starter om {n} sek', play_now: 'Afspil nu', cancel: 'Annuller',
             search_placeholder: 'Søg efter film, serier, videoer…', search_hint: 'Tryk OK for at skrive', no_results: 'Ingen resultater',
             language: 'Sprog', unknown: 'Ukendt',
             sort: 'Sortér', sort_name: 'Navn', sort_added: 'Dato tilføjet', sort_released: 'Udgivelsesdato',
@@ -42,7 +42,7 @@ var I18n = (function () {
             fun_resume: 'Fortsæt «{name}» fra {t}', fun_hint: '◀ ▶ spol 10 sek · ▲▼ klip · CH +/– tempo · OK pause · Tilbage stop',
             handy_ready: 'Handy klar', handy_none: 'uden Handy', handy_on: 'Handy', handy_error: 'Handy: {e}',
             handy_offline: 'Handy er ikke online – tjek at den er på wifi', handy_bad_app: 'Ugyldigt Application ID',
-            handy_too_long: 'Sessionen er for lang til Handy', handy_upload_failed: 'Upload af script til Handy fejlede', group: 'Gruppér', group_channel: 'Kanal', group_none: 'Ingen', no_channels: 'Ingen kanaler fundet (videoerne har intet studie/kanal i Jellyfin).', update_available: 'Ny version {v} af TvFin er klar – kør ./update.sh på serveren'
+            handy_too_long: 'Sessionen er for lang til Handy', handy_upload_failed: 'Upload af script til Handy fejlede', group: 'Gruppér', group_channel: 'Kanal', group_none: 'Ingen', no_channel: 'Uden kanal', no_channels: 'Ingen kanaler fundet (videoerne har intet studie/kanal i Jellyfin).', update_available: 'Ny version {v} af TvFin er klar – kør ./update.sh på serveren'
         },
         en: {
             _name: 'English',
@@ -63,7 +63,7 @@ var I18n = (function () {
             off: 'Off', player_hint: '◀ ▶ seek 10 sec · ▲ audio & subtitles · OK pause · Back stop',
             start_error: 'Could not start playback: {e}', play_error: 'Playback error: {e}',
             no_source: 'No playable source', cannot_play: 'The server cannot play this file',
-            up_next: 'Next episode', up_next_video: 'Next video', play_all: 'Play all', shuffle: 'Shuffle', queue_hint: 'CH+ next video', starts_in: 'Starts in {n} sec', play_now: 'Play now', cancel: 'Cancel',
+            new_channels: 'New from your channels', delete: 'Delete', delete_title: 'Delete this video?', delete_text: 'The file is deleted from the server for all users. This cannot be undone.', delete_folder: 'The video is alone in the folder “{f}”, so Jellyfin deletes the whole folder and everything in it.', delete_unknown: 'If the video is alone in its folder, Jellyfin deletes the whole folder.', delete_unwatched: 'You have not finished this video.', delete_others: 'Cannot be deleted here: Jellyfin would delete the whole folder “{f}”, which has other videos in sub-folders.', delete_yes: 'Delete for good', deleting: 'Deleting…', deleted: 'Deleted: {n}', delete_denied: 'Your Jellyfin user is not allowed to delete here.', delete_failed: 'Could not delete: {e}', up_next: 'Next episode', up_next_video: 'Next video', play_all: 'Play all', shuffle: 'Shuffle', queue_hint: 'CH+ next video', starts_in: 'Starts in {n} sec', play_now: 'Play now', cancel: 'Cancel',
             search_placeholder: 'Search movies, shows, videos…', search_hint: 'Press OK to type', no_results: 'No results',
             language: 'Language', unknown: 'Unknown',
             sort: 'Sort', sort_name: 'Name', sort_added: 'Date added', sort_released: 'Release date',
@@ -85,7 +85,7 @@ var I18n = (function () {
             fun_resume: 'Continue «{name}» from {t}', fun_hint: '◀ ▶ seek 10 sec · ▲▼ clip · CH +/– tempo · OK pause · Back stop',
             handy_ready: 'Handy ready', handy_none: 'no Handy', handy_on: 'Handy', handy_error: 'Handy: {e}',
             handy_offline: 'Handy is not online – check that it is on WiFi', handy_bad_app: 'Invalid Application ID',
-            handy_too_long: 'The session is too long for the Handy', handy_upload_failed: 'Uploading the script to the Handy failed', group: 'Group', group_channel: 'Channel', group_none: 'None', no_channels: 'No channels found (the videos have no studio/channel in Jellyfin).', update_available: 'TvFin {v} is available – run ./update.sh on the server'
+            handy_too_long: 'The session is too long for the Handy', handy_upload_failed: 'Uploading the script to the Handy failed', group: 'Group', group_channel: 'Channel', group_none: 'None', no_channel: 'No channel', no_channels: 'No channels found (the videos have no studio/channel in Jellyfin).', update_available: 'TvFin {v} is available – run ./update.sh on the server'
         },
         de: {
             _name: 'Deutsch',
@@ -117,7 +117,7 @@ var I18n = (function () {
             favorites: 'Favoriten', latest_in: 'Neu in {name}', whos_watching: 'Wer schaut?',
             add_user: 'Benutzer hinzufügen', sign_out_user: '{name} abmelden',
             skip_intro: 'Intro überspringen', skip_recap: 'Rückblick überspringen', skip_preview: 'Vorschau überspringen',
-            skip_credits: 'Abspann überspringen', cast: 'Besetzung', more_like_this: 'Ähnliche Titel', back_hide: 'Zurück ausblenden', group: 'Gruppieren', settings: 'Einstellungen', change: 'Ändern', open: 'Öffnen', group_channel: 'Kanal', group_none: 'Keine', no_channels: 'Keine Kanäle gefunden (die Videos haben kein Studio/keinen Kanal in Jellyfin).', update_available: 'TvFin {v} ist verfügbar – ./update.sh auf dem Server ausführen'
+            skip_credits: 'Abspann überspringen', cast: 'Besetzung', more_like_this: 'Ähnliche Titel', back_hide: 'Zurück ausblenden', group: 'Gruppieren', settings: 'Einstellungen', change: 'Ändern', open: 'Öffnen', group_channel: 'Kanal', group_none: 'Keine', no_channel: 'Ohne Kanal', no_channels: 'Keine Kanäle gefunden (die Videos haben kein Studio/keinen Kanal in Jellyfin).', update_available: 'TvFin {v} ist verfügbar – ./update.sh auf dem Server ausführen'
         },
         sv: {
             _name: 'Svenska',
@@ -149,7 +149,7 @@ var I18n = (function () {
             favorites: 'Favoriter', latest_in: 'Senast tillagt i {name}', whos_watching: 'Vem tittar?',
             add_user: 'Lägg till användare', sign_out_user: 'Logga ut {name}',
             skip_intro: 'Hoppa över intro', skip_recap: 'Hoppa över sammanfattning', skip_preview: 'Hoppa över förhandstitt',
-            skip_credits: 'Hoppa över eftertexter', cast: 'Medverkande', more_like_this: 'Mer som detta', back_hide: 'Tillbaka dölj', group: 'Gruppera', settings: 'Inställningar', change: 'Byt', open: 'Öppna', group_channel: 'Kanal', group_none: 'Ingen', no_channels: 'Inga kanaler hittades (videorna har ingen studio/kanal i Jellyfin).', update_available: 'TvFin {v} finns – kör ./update.sh på servern'
+            skip_credits: 'Hoppa över eftertexter', cast: 'Medverkande', more_like_this: 'Mer som detta', back_hide: 'Tillbaka dölj', group: 'Gruppera', settings: 'Inställningar', change: 'Byt', open: 'Öppna', group_channel: 'Kanal', group_none: 'Ingen', no_channel: 'Utan kanal', no_channels: 'Inga kanaler hittades (videorna har ingen studio/kanal i Jellyfin).', update_available: 'TvFin {v} finns – kör ./update.sh på servern'
         },
         nb: {
             _name: 'Norsk',
@@ -181,7 +181,7 @@ var I18n = (function () {
             favorites: 'Favoritter', latest_in: 'Nylig lagt til i {name}', whos_watching: 'Hvem ser på?',
             add_user: 'Legg til bruker', sign_out_user: 'Logg ut {name}',
             skip_intro: 'Hopp over intro', skip_recap: 'Hopp over sammendrag', skip_preview: 'Hopp over forhåndsvisning',
-            skip_credits: 'Hopp over rulletekst', cast: 'Medvirkende', more_like_this: 'Mer som dette', back_hide: 'Tilbake skjul', group: 'Grupper', settings: 'Innstillinger', change: 'Bytt', open: 'Åpne', group_channel: 'Kanal', group_none: 'Ingen', no_channels: 'Ingen kanaler funnet (videoene har ikke studio/kanal i Jellyfin).', update_available: 'TvFin {v} er klar – kjør ./update.sh på serveren'
+            skip_credits: 'Hopp over rulletekst', cast: 'Medvirkende', more_like_this: 'Mer som dette', back_hide: 'Tilbake skjul', group: 'Grupper', settings: 'Innstillinger', change: 'Bytt', open: 'Åpne', group_channel: 'Kanal', group_none: 'Ingen', no_channel: 'Uten kanal', no_channels: 'Ingen kanaler funnet (videoene har ikke studio/kanal i Jellyfin).', update_available: 'TvFin {v} er klar – kjør ./update.sh på serveren'
         }
     };
     var order = ['da', 'en', 'de', 'sv', 'nb'];

@@ -4,6 +4,15 @@
 
 Alle ændringer i TvFin. Opdater TV'et med `./update.sh` på serveren.
 
+## 1.16.0 – 2026-12-17
+
+### Tilføjet
+- **Slet en video** fra infosiden med en bekræftelse, der viser titel og størrelse. Jellyfin sletter hele mappen, når en video ligger alene i den: det står i popuppen, og TvFin nægter, hvis undermapper har andre videoer. Knappen vises kun, når Jellyfin-brugeren må slette medier.
+- **Nyt fra dine kanaler** på forsiden: den nyeste usete video fra hver kanal.
+
+### Rettet
+- *Gruppér: Kanal* udelod videoer uden kanal (studie) i Jellyfin. De grupperes nu efter deres mappe, og løse videoer ligger under "Uden kanal".
+
 ## 1.15.1 – 2026-12-17
 
 ### Ændret

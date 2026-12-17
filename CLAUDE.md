@@ -35,12 +35,23 @@ billeder i `/srv/ytdl/avatars` navngivet efter kanalen) uploader kanalbilleder s
 Filer uden navne-match får de mest lignende studienavne vist (difflib + "den ene indeholder den anden"); `--fuzzy` bruger
 et klart bedste match (≥ 85 % og ≥ 10 point foran nr. 2), dog aldrig et studie, der har sin egen fil.
 
+Videoer uden studie (hentet med andet end yt-dl-serveren) grupperes efter deres øverste mappe (`withFolders` i `app.js`);
+ligger alle kanalens videoer i en mappe med samme navn, bliver de ét kort, der åbner mappen. Løse videoer uden mappe og
+studie samles under "Uden kanal" (`parent.videoIds`, højst 200). Gælder ikke filmbiblioteker.
+
 ## Afspil alle / Bland
 
 `Api.playlist` henter de usete videoer rekursivt (alle, hvis alt er set; højst 300), `playQueue(list, i)` i `app.js` spiller dem, og
 `Player.start(..., { queue: { next, pos, count } })` viser "Næste video"-kortet de sidste 10 sek. CH+ = næste uden at markere som
 set; Tilbage på kortet = stop efter denne video. Vises ikke for film-/seriebiblioteker, serier og sæsoner.
 Sponsorer klippes ud ved download i `D:\OneDrive\Code Stuff\AutoYTDownload` (`sponsorblock` pr. kanal), ikke her.
+
+## Slet video og Nyt fra dine kanaler
+
+- `confirmDelete` (`app.js`): knappen vises kun ved `CanDelete`. Jellyfin sletter HELE mappen, når en video ligger alene i den
+  (`Video.GetDeletePaths`), så `Api.deleteScope` tjekker stierne først: advarer, eller nægter hvis undermapper har videoer.
+  Slettede videoer hentes ikke igen af yt-dl-serveren (`archive.txt`). Filerne ligger på brugerens NAS.
+- `Api.newFromChannels`: nyeste usete pr. studie (ellers mappe) for biblioteker med "youtube" i navnet eller Gruppér: Kanal.
 
 ## Regler for koden
 

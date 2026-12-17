@@ -7,6 +7,8 @@
 - Playback through Samsung's AVPlay (direct play of mkv/mp4/HEVC etc., otherwise the server transcodes to HLS)
 - Info page with chapters, audio/subtitle selection, auto-play next episode, search, sorting, view modes, favorites and latest rows, several users and 5 UI languages – see [CHANGELOG.md](CHANGELOG.md)
 - **Play all** and **Shuffle** in folders and YouTube channels: plays the unwatched videos one after another, CH+ goes to the next
+- **New from your channels** on the home screen: the newest unwatched video of each YouTube channel
+- **Delete a video** from its info page, with a confirmation (the Jellyfin user must be allowed to delete media)
 - **Cast** with photos, actor pages with their movies and series, and **More like this**
 - **Funscript sessions** from the Funscript Session PC app, with the Handy in sync, tempo, vibrators/strokers via Intiface and the voice coach
 - **Skip intro / credits** – needs Jellyfin 10.10+ with a media segment provider (e.g. the [Intro Skipper](https://github.com/intro-skipper/intro-skipper) plugin)
