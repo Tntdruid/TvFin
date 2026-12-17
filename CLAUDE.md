@@ -68,7 +68,7 @@ GitHub-release:
 3. Commit-besked: `vX.Y.Z: kort beskrivelse` (se `git log`), tag `vX.Y.Z`, push (også tagget) og lav GitHub-release
    med changelog-afsnittet. Første tag/release var v1.9.0. Tv'ets "ny version"-besked læser `app/config.xml` på `main`
    (raw.githubusercontent), så versionen i `config.xml` er det, der tæller for tv'et.
-4. Brugeren opdaterer tv'et med `./update.sh` på sin Linux-server (Docker; tv'ets IP gemmes i `.tv-ip`).
+4. Brugeren opdaterer tv'et med `./update.sh` på sin Linux-server (Docker; et eller flere tv's IP'er gemmes i `.tv-ip`).
 5. Android (kun når brugeren beder om det; bruges ikke pt.): `cd android; .\gradlew assembleRelease` og vedhæft
    APK'en til GitHub-releasen som `TvFin-X.Y.Z.apk`.
 

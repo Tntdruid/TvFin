@@ -4,6 +4,11 @@
 
 Alle ændringer i TvFin. Opdater TV'et med `./update.sh` på serveren.
 
+## 1.15.1 – 2026-12-17
+
+### Ændret
+- `update.sh` kan opdatere flere tv: `./update.sh 192.168.1.50 192.168.1.51` husker dem alle, og derefter opdaterer `./update.sh` dem hver især. Et tv, der er slukket, springes over og nævnes til sidst.
+
 ## 1.15.0 – 2026-12-12
 
 ### Tilføjet

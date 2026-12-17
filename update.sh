@@ -1,16 +1,41 @@
 #!/bin/bash
-# Pulls the latest version from GitHub and installs it on the TV.
-# Usage:  ./update.sh 192.168.1.50   (the IP is saved in .tv-ip, so next time ./update.sh is enough)
+# Pulls the latest version from GitHub and installs it on one or more TVs.
+# Usage:  ./update.sh 192.168.1.50 192.168.1.51   (saved in .tv-ip, so next time ./update.sh is enough)
+# The IPs given replace the saved ones. A TV that fails (e.g. turned off) doesn't stop the others.
 set -e
-ROOT="$(cd "$(dirname "$0")" && pwd)"
-cd "$ROOT"
 
-TV_IP="$1"
-if [ -z "$TV_IP" ] && [ -f .tv-ip ]; then TV_IP="$(cat .tv-ip)"; fi
-if [ -z "$TV_IP" ]; then echo "Usage: ./update.sh <tv-ip>"; exit 1; fi
-echo "$TV_IP" > .tv-ip
+# In a function, so bash has read the whole script before git pull may replace it
+main() {
+    local root ip ok=() failed=()
+    root="$(cd "$(dirname "$0")" && pwd)"
+    cd "$root"
 
-echo "==> Pulling latest version from GitHub..."
-git pull --ff-only
+    if [ $# -eq 0 ] && [ -f .tv-ip ]; then set -- $(tr -d '\r' < .tv-ip); fi
+    if [ $# -eq 0 ]; then echo "Usage: ./update.sh <tv-ip> [<tv-ip> ...]"; exit 1; fi
+    for ip in "$@"; do
+        if ! [[ "$ip" =~ ^[A-Za-z0-9.-]+$ ]] || [[ "$ip" == -* ]]; then echo "Not an IP address: $ip"; exit 1; fi
+    done
+    printf '%s\n' "$@" > .tv-ip
 
-exec "$ROOT/install.sh" "$TV_IP"
+    echo "==> Pulling latest version from GitHub..."
+    git pull --ff-only
+
+    for ip in "$@"; do
+        echo
+        echo "==> TV $ip"
+        # 26101 is the port Developer Mode listens on; a TV that is off would otherwise hold things up
+        if ! timeout 5 bash -c "exec 3<>/dev/tcp/$ip/26101" 2>/dev/null; then
+            echo "No answer – skipped."
+            failed+=("$ip")
+        elif "$root/install.sh" "$ip"; then ok+=("$ip"); else failed+=("$ip"); fi
+    done
+
+    echo
+    if [ ${#ok[@]} -gt 0 ]; then echo "Updated: ${ok[*]}"; fi
+    if [ ${#failed[@]} -gt 0 ]; then
+        echo "Not updated: ${failed[*]}  (is the TV on, with Developer Mode set to this machine's IP?)"
+        echo "Turn it on and run ./update.sh again."
+        exit 1
+    fi
+}
+main "$@"; exit

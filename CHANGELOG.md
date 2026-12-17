@@ -4,6 +4,11 @@
 
 All changes to TvFin. Update the TV by running `./update.sh` on the server.
 
+## 1.15.1 – 2026-12-17
+
+### Changed
+- `update.sh` can update several TVs: `./update.sh 192.168.1.50 192.168.1.51` remembers them all, and `./update.sh` then updates each one. A TV that is turned off is skipped and listed at the end.
+
 ## 1.15.0 – 2026-12-12
 
 ### Added

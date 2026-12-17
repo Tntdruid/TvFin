@@ -42,6 +42,9 @@ cd TvFin
 
 Opdater senere med bare `./update.sh` (henter nyeste kode fra GitHub og geninstallerer).
 
+**Flere tv:** angiv alle IP'er én gang, `./update.sh 192.168.1.50 192.168.1.51`; derefter opdaterer `./update.sh` dem alle.
+Et tv, der er slukket, springes over og nævnes til sidst. Giv tv'ene faste adresser i routeren.
+
 ## Installation på TV'et fra Windows
 
 Kræver **Docker Desktop** på PC'en. Det bruger samme container som
