@@ -1,4 +1,4 @@
-/* Player: AVPlay on Samsung TVs, ExoPlayer in the Android app, <video> (+ hls.js) in a browser.
+/* Player: AVPlay on Samsung TVs, <video> (+ hls.js) in a browser.
    Reports position to Jellyfin, picks audio/subtitles and renders text subtitles itself. */
 var Player = (function () {
     var TICKS_PER_MS = 10000;
@@ -119,42 +119,7 @@ var Player = (function () {
         };
     }
 
-    // Android app: ExoPlayer drawn natively behind the (transparent) WebView. Commands go through
-    // window.TvFinAndroid; events come back via window.TvFinNative.event(name, value).
-    var exoEvents = null;
-    window.TvFinNative = {
-        event: function (name, value) {
-            var ev = exoEvents;
-            if (!ev) return;
-            if (name === 'time') ev.time(value);
-            else if (name === 'buffering') ev.buffering(!!value);
-            else if (name === 'started') ev.started();
-            else if (name === 'ended') ev.ended();
-            else if (name === 'error') ev.error(value);
-        }
-    };
-
-    function ExoBackend() {
-        var a = Api.android;
-        this.open = function (url, startMs, ev) {
-            exoEvents = ev;
-            ev.buffering(true);
-            a.open(url, Math.max(0, Math.round(startMs || 0)));
-        };
-        this.play = function () { a.play(); };
-        this.pause = function () { a.pause(); };
-        this.paused = function () { return a.paused(); };
-        this.seek = function (ms, done) { a.seek(Math.max(0, Math.round(ms))); if (done) done(); };
-        this.time = function () { return a.time(); };
-        this.duration = function () { return a.duration(); };
-        this.setRate = function (r) { return a.setRate(r); };
-        this.setVolume = function (v) { a.setVolume(Math.max(0, Math.min(1, v))); };
-        this.selectAudio = function (n) { return a.selectAudio(n); };
-        this.stop = function () { exoEvents = null; a.stop(); };
-    }
-
     function newBackend(forceHtml) {
-        if (Api.isAndroid) return new ExoBackend();   // ExoPlayer also does smooth tempo, so no <video> needed
         return !forceHtml && Api.isTizen && window.webapis && webapis.avplay ? new AvPlayBackend() : new HtmlBackend();
     }
 

@@ -44,7 +44,7 @@ var Fun = (function () {
 
     // ---- Finding Funscript on the network ----
     // A TV web app can't broadcast (no UDP/mDNS), so we ask every address in the local /24 networks on port 8001.
-    // Networks come from the device's own IP (Samsung webapis / the Android app), the Jellyfin server and a previously used Funscript address.
+    // Networks come from the device's own IP (Samsung webapis), the Jellyfin server and a previously used Funscript address.
     function prefixes() {
         var out = [];
         function add(host) {
@@ -55,7 +55,6 @@ var Fun = (function () {
         }
         function hostOf(url) { var m = /^https?:\/\/([^:/]+)/i.exec(String(url || '')); return m ? m[1] : ''; }
         try { if (window.webapis && webapis.network && webapis.network.getIp) add(webapis.network.getIp()); } catch (e) { /* not available */ }
-        try { if (Api.android) add(Api.android.getIp()); } catch (e) { /* not available */ }
         add(hostOf(Api.state.server));
         var cfg = config();
         if (cfg) add(hostOf(cfg.url));

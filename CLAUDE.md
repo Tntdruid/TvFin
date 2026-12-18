@@ -15,17 +15,6 @@ pakker: alt ligger i `app/` og installeres direkte på tv'et.
   have `da` og `en`.
 - `app/js/funscript.js` – Funscript Session på tv'et (se nedenfor).
 
-## Android-version (`android/`)
-
-Tynd Kotlin-app (WebView + Media3 ExoPlayer) der bruger `app/` direkte som assets – se `android/README.md`.
-- Bro: `window.TvFinAndroid` (se `MainActivity.kt`), events tilbage via `TvFinNative.event`. I JS: `Api.isAndroid`,
-  `Api.nativePlayer` (Tizen eller Android), `ExoBackend` i `player.js`.
-- Enhedsprofilen bygges ud fra enhedens dekodere (`codecs()`), så 4K HEVC spilles direkte.
-- Back/medie-/farvetaster oversættes i Kotlin til Tizen-koderne og sendes til `TvFinKey(code)` i `app.js`, så
-  `switch`'ene i JS kun kender Tizen-koder.
-- Version læses fra `app/config.xml` ved build. Byg: `cd android; .\gradlew assembleDebug`; installér med
-  `adb install -r`. Brugerens Galaxy Tab S7+ (SM-T970) bruges til test via USB.
-
 ## Kanalbilleder
 
 `Gruppér: Kanal` bruger studiets eget billede (tagget Primary), ellers billedet fra kanalens nyeste video
@@ -55,6 +44,8 @@ Sponsorer klippes ud ved download i `D:\OneDrive\Code Stuff\AutoYTDownload` (`sp
 
 ## Regler for koden
 
+- Android-versionen (`android/`) blev fjernet i v1.17.0; den findes i git-historikken (tag v1.16.1).
+
 - **Ældre Tizen-tv:** ingen `?.` og ingen `??`, ingen nye browser-API'er uden fallback. Kommentarer står allerede
   øverst i filerne. `async/await` og `Promise` bruges allerede og er ok.
 - Gem pr. bruger i `localStorage` (nøgler med `tvfin`-præfiks), ikke globalt.
@@ -80,8 +71,6 @@ GitHub-release:
    med changelog-afsnittet. Første tag/release var v1.9.0. Tv'ets "ny version"-besked læser `app/config.xml` på `main`
    (raw.githubusercontent), så versionen i `config.xml` er det, der tæller for tv'et.
 4. Brugeren opdaterer tv'et med `./update.sh` på sin Linux-server (Docker; et eller flere tv's IP'er gemmes i `.tv-ip`).
-5. Android (kun når brugeren beder om det; bruges ikke pt.): `cd android; .\gradlew assembleRelease` og vedhæft
-   APK'en til GitHub-releasen som `TvFin-X.Y.Z.apk`.
 
 Commit eller push kun, når brugeren beder om det.
 

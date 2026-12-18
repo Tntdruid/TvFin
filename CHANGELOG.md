@@ -4,6 +4,11 @@
 
 All changes to TvFin. Update the TV by running `./update.sh` on the server.
 
+## 1.17.0 – 2026-12-18
+
+### Removed
+- The Android version (`android/`). TvFin is now only for Samsung Tizen TVs. The old Android app is still in the git history (tag v1.16.1).
+
 ## 1.16.1 – 2026-12-17
 
 ### Fixed
