@@ -1,7 +1,7 @@
 /* Jellyfin API client. Written without ?. and ?? so it runs on older Tizen TVs. */
 var Api = (function () {
     var CLIENT = 'TvFin';
-    var VERSION = '1.17.1';
+    var VERSION = '1.18.0';
     var STORE_KEY = 'tvfin';
     var isTizen = !!window.tizen;
 
@@ -163,6 +163,21 @@ var Api = (function () {
         setAuth(r, pendingDeviceId);
         pendingDeviceId = null;
         return r;
+    }
+
+    // ---- Username + password ----
+    // Users the server shows on its own login page (empty if the admin has hidden them)
+    async function publicUsers() {
+        try { return (await request('GET', '/Users/Public', undefined, undefined, 8000)) || []; } catch (e) { return []; }
+    }
+    // Like Quick Connect, each sign-in gets a fresh device ID, so several users on one TV don't replace each other
+    async function authByName(name, pw) {
+        pendingDeviceId = newDeviceId();
+        try {
+            var r = await request('POST', '/Users/AuthenticateByName', { Username: name, Pw: pw || '' }, undefined, undefined, true);
+            setAuth(r, pendingDeviceId);
+            return r;
+        } finally { pendingDeviceId = null; }
     }
     // Save the signed-in user as an account (replacing an older sign-in of the same user) and make it active.
     function setAuth(r, deviceId) {
@@ -545,7 +560,7 @@ var Api = (function () {
                 DirectPlayProfiles: [{
                     Type: 'Video',
                     Container: 'mp4,m4v,mkv,webm,mov,ts,m2ts,mpegts',
-                    VideoCodec: 'h264,hevc,vp9,av1,mpeg4,mpeg2video',
+                    VideoCodec: 'h264,hevc,vp9,av1,mpeg4', // not mpeg2video: AVPlay fails on DVD rips (MPEG-2 in MKV)
                     AudioCodec: 'aac,mp3,ac3,eac3,opus,flac,vorbis,mp2'
                 }],
                 TranscodingProfiles: [{
@@ -628,7 +643,7 @@ var Api = (function () {
         state: state, isTizen: isTizen,
         // The player can switch audio tracks itself during direct play (AVPlay)
         nativePlayer: isTizen, deviceName: deviceName, connect: connect, logout: logout, validateSession: validateSession,
-        qcInitiate: qcInitiate, qcCheck: qcCheck, qcAuthenticate: qcAuthenticate,
+        qcInitiate: qcInitiate, qcCheck: qcCheck, qcAuthenticate: qcAuthenticate, publicUsers: publicUsers, authByName: authByName,
         resume: resume, nextUp: nextUp, views: views, latest: latest, favorites: favorites, children: children, playlist: playlist,
         segments: segments, checkUpdate: checkUpdate, version: VERSION,
         similar: similar, personItems: personItems, personImageUrl: personImageUrl, studios: studios, studioCovers: studioCovers,

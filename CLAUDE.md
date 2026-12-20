@@ -6,7 +6,7 @@ pakker: alt ligger i `app/` og installeres direkte på tv'et.
 ## Struktur
 
 - `app/index.html`, `app/css/style.css`, `app/config.xml` (Tizen-widget, **version** står her).
-- `app/js/api.js` – Jellyfin-klient (`Api`), login via Quick Connect, brugere, `VERSION`-konstanten (skal matche
+- `app/js/api.js` – Jellyfin-klient (`Api`), login via Quick Connect eller brugernavn/adgangskode (`authByName`, `publicUsers`; skærmen `pwlogin`, sidst brugte metode i `tvfin-login`), brugere, `VERSION`-konstanten (skal matche
   `config.xml`) og tjek af nyeste version på GitHub ("ny version"-besked på forsiden).
 - `app/js/app.js` – skærme (`Screens.home`, `detail`, `person`, `funpair`, `funscript` …), `go()`/`stack`, `App.toast`.
 - `app/js/player.js` – afspilleren (`Player`, `Player.makeBackend()` = AVPlay på tv'et, `<video>` i browseren).

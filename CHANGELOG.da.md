@@ -4,6 +4,14 @@
 
 Alle ændringer i TvFin. Opdater TV'et med `./update.sh` på serveren.
 
+## 1.18.0 – 2026-12-20
+
+### Tilføjet
+- **Log ind med brugernavn og adgangskode** som alternativ til Quick Connect ("Brug adgangskode" på login-skærmen). Brugere, som serveren viser på sin login-side, kan vælges i stedet for at skrives, og brugere uden adgangskode logges ind med det samme. TvFin husker den metode, du sidst brugte.
+
+### Rettet
+- MPEG-2-videoer (DVD-rip) fejlede med en forbindelsesfejl på tv'et. Serveren omkoder dem nu til H.264 i stedet for at sende dem uændret til tv'et.
+
 ## 1.17.1 – 2026-12-20
 
 ### Rettet

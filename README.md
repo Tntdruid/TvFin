@@ -2,7 +2,7 @@
 
 # TvFin – a minimal Jellyfin player for Samsung TVs (Tizen)
 
-- **Quick Connect** sign-in (no typing a password on the remote)
+- **Quick Connect** sign-in (no typing a password on the remote), or username and password – pick a user from the server's list. Each user is remembered, so you only sign in once
 - **Continue watching** / **Next up** / libraries
 - Playback through Samsung's AVPlay (direct play of mkv/mp4/HEVC etc., otherwise the server transcodes to HLS)
 - Info page with chapters, audio/subtitle selection, auto-play next episode, search, sorting, view modes, favorites and latest rows, several users and 5 UI languages – see [CHANGELOG.md](CHANGELOG.md)

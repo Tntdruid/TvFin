@@ -4,6 +4,14 @@
 
 All changes to TvFin. Update the TV by running `./update.sh` on the server.
 
+## 1.18.0 – 2026-12-20
+
+### Added
+- **Sign in with username and password** as an alternative to Quick Connect ("Use password" on the sign-in screen). Users the server lists on its login page can be picked instead of typed, and users without a password are signed in right away. TvFin remembers the method you used last.
+
+### Fixed
+- MPEG-2 videos (DVD rips) failed with a connection error on the TV. The server now converts them to H.264 instead of sending them to the TV as they are.
+
 ## 1.17.1 – 2026-12-20
 
 ### Fixed

@@ -63,7 +63,7 @@ var App = (function () {
             if (target) Nav.focus(target); else Nav.focusFirst(screen.initialFocus);
         } catch (e) {
             if (render.token !== token) return;
-            if (e.status === 401) { Api.state.token = null; go('login', {}, true); return; }
+            if (e.status === 401) { Api.state.token = null; go(loginScreen(), {}, true); return; }
             root.innerHTML = '<div class="center-box"><h1>' + esc(t('error_title')) + '</h1><p class="muted">' + esc(e.message || e) +
                 '</p><div class="btn focusable" data-action="retry" data-key="retry">' + esc(t('retry')) + '</div>' +
                 '<div class="btn focusable" data-action="server" data-key="server">' + esc(t('change_server')) + '</div></div>';
@@ -394,7 +394,7 @@ var App = (function () {
                 err.textContent = t('connecting');
                 try {
                     await Api.connect(input.value);
-                    go('login', {}, true);
+                    go(loginScreen(), {}, true);
                 } catch (e) {
                     err.textContent = e.message;
                 }
@@ -402,6 +402,13 @@ var App = (function () {
         };
         return s;
     };
+
+    // Sign-in method last used on this TV: Quick Connect ('login') or username + password ('pwlogin')
+    var LOGIN_KEY = 'tvfin-login';
+    function loginScreen() {
+        try { return localStorage.getItem(LOGIN_KEY) === 'pw' ? 'pwlogin' : 'login'; } catch (e) { return 'login'; }
+    }
+    function setLoginMethod(m) { try { localStorage.setItem(LOGIN_KEY, m); } catch (e) { /* ignore */ } }
 
     Screens.login = function () {
         var pollTimer = null, secret = null, alive = true;
@@ -429,6 +436,7 @@ var App = (function () {
                 if (r && r.Authenticated && alive) {
                     stopPoll();
                     await Api.qcAuthenticate(secret);
+                    setLoginMethod('qc');
                     stack = [];
                     go('home');
                 }
@@ -447,6 +455,7 @@ var App = (function () {
                     '<p class="muted small">' + esc(t('server')) + ': ' + esc(Api.state.serverName || Api.state.server) + '</p>' +
                     '<p class="error" id="qc-msg"></p>' +
                     '<div class="btn-row"><div class="btn focusable" data-action="newcode" data-key="newcode">' + esc(t('new_code')) + '</div>' +
+                    '<div class="btn focusable" data-action="pw" data-key="pw">' + esc(t('use_password')) + '</div>' +
                     '<div class="btn focusable" data-action="server" data-key="server">' + esc(t('change_server')) + '</div></div>' +
                     '<div class="btn small focusable" data-action="lang" data-key="lang">🌐 ' + esc(I18n.name) + '</div></div>';
             },
@@ -454,8 +463,69 @@ var App = (function () {
             destroy: function () { alive = false; stopPoll(); },
             action: function (a) {
                 if (a === 'newcode') startQc();
+                if (a === 'pw') { setLoginMethod('pw'); go('pwlogin', {}, true); }
                 if (a === 'server') go('server', {}, true);
                 if (a === 'lang') switchLanguage();
+            }
+        };
+    };
+
+    // Sign in with username and password. Users the server lists publicly can be picked instead of typed.
+    Screens.pwlogin = function () {
+        var users = [], busy = false;
+        function msg(s) { var el = document.getElementById('pw-msg'); if (el) el.textContent = s; }
+        function field(id) { return document.getElementById(id); }
+        async function login() {
+            if (busy) return;
+            var name = field('pw-user').value.trim(), pass = field('pw-pass');
+            if (!name) { msg(t('pw_need_user')); Nav.focus(field('pw-user')); return; }
+            busy = true;
+            msg(t('signing_in'));
+            try {
+                await Api.authByName(name, pass.value);
+                setLoginMethod('pw');
+                stack = [];
+                go('home');
+            } catch (e) {
+                msg(e.status === 401 ? t('pw_wrong') : t('pw_error', { e: e.message }));
+                pass.value = '';
+                Nav.focus(pass);
+            }
+            busy = false;
+        }
+        return {
+            initialFocus: '.user-card, #pw-user',
+            render: async function () {
+                users = await Api.publicUsers();
+                return '<div class="center-box">' +
+                    '<div class="logo big">TvFin</div>' +
+                    '<h1>' + esc(t('pw_title')) + '</h1>' +
+                    (users.length ? '<div class="user-row">' + users.map(function (u, i) {
+                        var acc = { server: Api.state.server, userId: u.Id, userName: u.Name, imageTag: u.PrimaryImageTag || null };
+                        return '<div class="user-card focusable" data-action="pick" data-index="' + i + '" data-key="pu-' + esc(u.Id) + '">' +
+                            avatar(acc, 'big') + '<div class="user-name">' + esc(u.Name) + '</div></div>';
+                    }).join('') + '</div>' : '') +
+                    '<input id="pw-user" class="input focusable" data-key="pw-user" data-submit="next" type="text" placeholder="' + esc(t('username')) + '" autocomplete="off" autocapitalize="off">' +
+                    '<input id="pw-pass" class="input focusable" data-key="pw-pass" data-submit="login" type="password" placeholder="' + esc(t('password')) + '" autocomplete="off">' +
+                    '<p class="error" id="pw-msg"></p>' +
+                    '<div class="btn-row"><div class="btn primary focusable" data-action="login" data-key="login">' + esc(t('sign_in')) + '</div>' +
+                    '<div class="btn focusable" data-action="qc" data-key="qc">Quick Connect</div>' +
+                    '<div class="btn focusable" data-action="server" data-key="server">' + esc(t('change_server')) + '</div></div>' +
+                    '<p class="muted small">' + esc(t('server')) + ': ' + esc(Api.state.serverName || Api.state.server) + '</p></div>';
+            },
+            action: function (a, el) {
+                if (a === 'pick') {
+                    var u = users[+el.getAttribute('data-index')];
+                    field('pw-user').value = u.Name;
+                    field('pw-pass').value = '';
+                    if (u.HasPassword === false) { login(); return; }
+                    Nav.focus(field('pw-pass'));
+                    msg('');
+                }
+                if (a === 'next') Nav.focus(field('pw-pass'));
+                if (a === 'login') login();
+                if (a === 'qc') { setLoginMethod('qc'); go('login', {}, true); }
+                if (a === 'server') go('server', {}, true);
             }
         };
     };
@@ -556,7 +626,7 @@ var App = (function () {
                             '<div class="user-server">' + esc(a.serverName || a.server) + '</div></div>';
                     }).join('') +
                     '<div class="user-card add focusable" data-action="add" data-key="add"><span class="avatar big add">+</span>' +
-                    '<div class="user-name">' + esc(t('add_user')) + '</div><div class="user-server">Quick Connect</div></div>' +
+                    '<div class="user-name">' + esc(t('add_user')) + '</div><div class="user-server">' + esc(t('qc_or_pw')) + '</div></div>' +
                     '</div>';
                 if (Api.state.token) {
                     html += '<div class="btn small focusable" data-action="logout" data-key="logout">' +
@@ -571,11 +641,11 @@ var App = (function () {
                     stack = [];
                     go('home');
                 } else if (a === 'add') {
-                    go(Api.state.server ? 'login' : 'server');
+                    go(Api.state.server ? loginScreen() : 'server');
                 } else if (a === 'logout') {
                     await Api.logout();
                     stack = [];
-                    go(Api.state.accounts.length ? 'users' : 'login');
+                    go(Api.state.accounts.length ? 'users' : loginScreen());
                 }
             }
         };
@@ -1301,7 +1371,7 @@ var App = (function () {
         if (!Api.state.server) { go('server'); return; }
         // Several saved users: ask who's watching
         if ((Api.state.accounts || []).length > 1) { go('users'); return; }
-        if (!Api.state.token) { go('login'); return; }
+        if (!Api.state.token) { go(loginScreen()); return; }
         try {
             var ok = await Api.validateSession();
             go(ok ? 'home' : (Api.state.accounts.length ? 'users' : 'login'));
