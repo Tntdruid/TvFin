@@ -4,6 +4,11 @@
 
 Alle ændringer i TvFin. Opdater TV'et med `./update.sh` på serveren.
 
+## 1.17.1 – 2026-12-20
+
+### Rettet
+- Videoer med billedundertekster (DVD/PGS) som standardspor fejlede med en forbindelsesfejl, når serveren ikke kunne brænde dem ind. TvFin prøver nu igen uden undertekster.
+
 ## 1.17.0 – 2026-12-18
 
 ### Fjernet

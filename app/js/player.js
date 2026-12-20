@@ -423,7 +423,16 @@ var Player = (function () {
                     session.posMs = durMs();
                     stop(true, session.next && !session.nextDismissed ? session.next : null);
                 },
-                error: function (err) { fail(t('play_error', { e: err && err.message ? err.message : err })); }
+                error: function (err) {
+                    // Burning in image subtitles (DVD/PGS) makes the server transcode, which can fail before the
+                    // first frame. Try once more without them; they can be turned on again in the track menu.
+                    if (session && session.burnIn && !session.started) {
+                        App.toast(t('burn_in_failed'));
+                        restartWith({ audioIndex: session.audioIndex, subIndex: -1 });
+                        return;
+                    }
+                    fail(t('play_error', { e: err && err.message ? err.message : err }));
+                }
             });
         } catch (e) {
             fail(t('play_error', { e: e.message || e }));

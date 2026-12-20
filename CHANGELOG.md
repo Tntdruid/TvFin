@@ -4,6 +4,11 @@
 
 All changes to TvFin. Update the TV by running `./update.sh` on the server.
 
+## 1.17.1 – 2026-12-20
+
+### Fixed
+- Videos with image subtitles (DVD/PGS) as the default track failed with a connection error when the server could not burn them in. TvFin now tries again without subtitles.
+
 ## 1.17.0 – 2026-12-18
 
 ### Removed
