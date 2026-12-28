@@ -400,7 +400,9 @@ var App = (function () {
             searching = false;
             if (!alive) return;
             status.innerHTML = '';
-            if (!box.children.length) status.textContent = res.networks.length ? t('srv_none') : t('srv_no_network');
+            if (!box.children.length) status.textContent = res.networks.length ?
+                t('srv_none') + ' (' + res.networks.map(function (n) { return n + '.x'; }).join(', ') + ')' :
+                t('srv_no_network') + ' (' + res.info + ')';
             var again = document.createElement('div');
             again.className = 'btn small focusable';
             again.setAttribute('data-action', 'search');

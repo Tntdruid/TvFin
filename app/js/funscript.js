@@ -43,9 +43,10 @@ var Fun = (function () {
     function pairStatus(url, id) { return getJson(url + '/tv/pair/' + encodeURIComponent(id)); }
 
     // Find Funscript PCs on the network (see Api.scanNetworks); hits are { url, name, host }
-    function discover(onFound, isAlive) {
+    async function discover(onFound, isAlive) {
         var cfg = config();
-        return Api.scanNetworks(Api.localNetworks([Api.state.server, cfg && cfg.url]), DEFAULT_PORT, '/tv/hello', function (d, url, host) {
+        var nets = await Api.localNetworks([Api.state.server, cfg && cfg.url]);
+        return Api.scanNetworks(nets, DEFAULT_PORT, '/tv/hello', function (d, url, host) {
             return d.app === 'Funscript Session' ? { url: url, name: d.name || host, host: host } : null;
         }, onFound, isAlive);
     }

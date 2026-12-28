@@ -1,7 +1,7 @@
 /* Jellyfin API client. Written without ?. and ?? so it runs on older Tizen TVs. */
 var Api = (function () {
     var CLIENT = 'TvFin';
-    var VERSION = '1.19.0';
+    var VERSION = '1.19.1';
     var STORE_KEY = 'tvfin';
     var isTizen = !!window.tizen;
 
@@ -148,30 +148,55 @@ var Api = (function () {
 
     // ---- Finding things on the local network ----
     // A TV web app can't broadcast (no UDP/mDNS), so every address in the local /24 networks is asked.
-    // Networks come from the TV's own IP (Samsung webapis) and the given, already known addresses.
-    function localNetworks(urls) {
-        var out = [];
+    // Networks come from the TV's own IP and the given, already known addresses.
+    // webapis.network.getIp() can fail or give an IPv6 address, so Tizen's system info is asked as well.
+    function tizenIp(prop) {
+        return withTimeout(new Promise(function (resolve, reject) {
+            tizen.systeminfo.getPropertyValue(prop, function (n) { resolve((n && n.ipAddress) || 'no address'); }, reject);
+        }), 3000).catch(function (e) { return (e && (e.name || e.message)) || 'error'; });
+    }
+    // Resolves to { list: ['192.168.1'], info: 'what the TV answered' }; info is shown when no network was found
+    async function localNetworks(urls) {
+        var out = [], info = [];
         function add(host) {
             var m = /^(\d+)\.(\d+)\.(\d+)\.\d+$/.exec(String(host || ''));
-            if (!m) return;
+            if (!m || m[1] === '0' || m[1] === '169') return;
             var p = m[1] + '.' + m[2] + '.' + m[3];
             if (out.indexOf(p) < 0) out.push(p);
         }
-        try { if (window.webapis && webapis.network && webapis.network.getIp) add(webapis.network.getIp()); } catch (e) { /* not available */ }
+        try {
+            var ip = webapis.network.getIp();
+            add(ip);
+            info.push('getIp: ' + ip);
+        } catch (e) { info.push('getIp: ' + (e.name || e.message)); }
+        if (isTizen) {
+            var props = ['ETHERNET_NETWORK', 'WIFI_NETWORK'];
+            for (var i = 0; i < props.length; i++) {
+                var a = await tizenIp(props[i]);
+                add(a);
+                info.push(props[i].split('_')[0].toLowerCase() + ': ' + a);
+            }
+        }
         (urls || []).forEach(function (url) { var m = /^https?:\/\/([^:/]+)/i.exec(String(url || '')); if (m) add(m[1]); });
-        return out;
+        return { list: out, info: info.join(', ') };
     }
 
     // Fetch path from every address; match(data, url, host) returns a hit or null. onFound is called for each hit as it
     // answers. isAlive() lets the caller stop the scan (e.g. when leaving the screen).
+    // If nothing answers, a second round waits longer (a TV can be slow with many requests at once).
     async function scanNetworks(nets, port, path, match, onFound, isAlive) {
+        var res = await scanOnce(nets.list, 1500, port, path, match, onFound, isAlive);
+        if (!res.length && nets.list.length && (!isAlive || isAlive())) res = await scanOnce(nets.list, 4000, port, path, match, onFound, isAlive);
+        return { found: res, networks: nets.list, info: nets.info };
+    }
+    async function scanOnce(list, ms, port, path, match, onFound, isAlive) {
         var hosts = [], found = [], next = 0, WORKERS = 40;
-        nets.forEach(function (p) { for (var i = 1; i < 255; i++) hosts.push(p + '.' + i); });
+        list.forEach(function (p) { for (var i = 1; i < 255; i++) hosts.push(p + '.' + i); });
         function probe(host) {
             var ctrl = window.AbortController ? new AbortController() : null;
             var url = 'http://' + host + ':' + port;
             var answer = fetch(url + path, ctrl ? { signal: ctrl.signal } : {}).then(function (r) { return r.ok ? r.json() : null; });
-            return withTimeout(answer, 1500)
+            return withTimeout(answer, ms)
                 .then(function (d) { return d ? match(d, url, host) : null; })
                 .catch(function () { if (ctrl) { try { ctrl.abort(); } catch (e) { /* ignore */ } } return null; });
         }
@@ -184,12 +209,12 @@ var Api = (function () {
         var workers = [];
         for (var w = 0; w < WORKERS; w++) workers.push(worker());
         await Promise.all(workers);
-        return { found: found, networks: nets };
+        return found;
     }
 
     // Jellyfin servers on the default port: { url, name, host }
-    function discover(onFound, isAlive) {
-        var nets = localNetworks([state.server].concat(state.accounts.map(function (a) { return a.server; })));
+    async function discover(onFound, isAlive) {
+        var nets = await localNetworks([state.server].concat(state.accounts.map(function (a) { return a.server; })));
         return scanNetworks(nets, 8096, '/System/Info/Public', function (d, url, host) {
             return d.Id && /jellyfin/i.test(d.ProductName || '') ? { url: url, name: d.ServerName || host, host: host } : null;
         }, onFound, isAlive);

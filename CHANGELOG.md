@@ -4,6 +4,11 @@
 
 All changes to TvFin. Update the TV by running `./update.sh` on the server.
 
+## 1.19.1 – 2026-12-28
+
+### Fixed
+- Finding the Jellyfin server is more robust: TvFin now has a second way to get the TV's network address, searches once more with a longer wait when nothing answers, and shows where it searched.
+
 ## 1.19.0 – 2026-12-28
 
 ### Added
