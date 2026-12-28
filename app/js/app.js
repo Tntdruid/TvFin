@@ -373,6 +373,56 @@ var App = (function () {
     var Screens = {};
 
     Screens.server = function () {
+        var alive = true, searching = false, connecting = false;
+
+        // Look for Jellyfin servers on the network and list them as buttons, so nothing has to be typed
+        async function search() {
+            if (searching) return;
+            searching = true;
+            var box = document.getElementById('server-found'), status = document.getElementById('server-search');
+            var start = Nav.current && status.contains(Nav.current) ? null : Nav.current;
+            box.innerHTML = '';
+            status.textContent = t('srv_searching');
+            if (!start) Nav.focus(document.getElementById('server-input'));
+            var res = await Api.discover(function (hit) {
+                if (!alive) return;
+                var b = document.createElement('div');
+                b.className = 'btn focusable primary';
+                b.setAttribute('data-action', 'pick');
+                b.setAttribute('data-url', hit.url);
+                b.setAttribute('data-key', 'srv-' + hit.host);
+                b.textContent = hit.name + ' (' + hit.host + ')';
+                box.appendChild(b);
+                // Jump to the first server found, unless the user is typing or has moved on
+                var input = document.getElementById('server-input');
+                if (box.children.length === 1 && Nav.current === input && document.activeElement !== input) Nav.focus(b);
+            }, function () { return alive; });
+            searching = false;
+            if (!alive) return;
+            status.innerHTML = '';
+            if (!box.children.length) status.textContent = res.networks.length ? t('srv_none') : t('srv_no_network');
+            var again = document.createElement('div');
+            again.className = 'btn small focusable';
+            again.setAttribute('data-action', 'search');
+            again.setAttribute('data-key', 'search');
+            again.textContent = '↻ ' + t('search_again');
+            status.appendChild(again);
+        }
+
+        async function connect(address) {
+            if (connecting) return;
+            connecting = true;
+            var err = document.getElementById('server-error');
+            err.textContent = t('connecting');
+            try {
+                await Api.connect(address);
+                if (alive) go(loginScreen(), {}, true);
+            } catch (e) {
+                err.textContent = e.message;
+            }
+            connecting = false;
+        }
+
         var s = {
             initialFocus: '#server-input',
             render: function () {
@@ -381,23 +431,20 @@ var App = (function () {
                     '<div class="logo big">TvFin</div>' +
                     '<h1>' + esc(t('connect_title')) + '</h1>' +
                     '<p class="muted">' + esc(t('connect_hint')) + '</p>' +
+                    '<div id="server-found" class="fun-found"></div>' +
+                    '<div id="server-search" class="muted fun-search"></div>' +
                     '<input id="server-input" class="input focusable" data-key="input" data-submit="connect" type="text" value="' + esc(prev) + '" placeholder="192.168.1.20" autocomplete="off">' +
                     '<div class="btn focusable primary" data-action="connect" data-key="connect">' + esc(t('connect')) + '</div>' +
                     '<p class="error" id="server-error"></p>' +
                     '<div class="btn small focusable" data-action="lang" data-key="lang">🌐 ' + esc(I18n.name) + '</div></div>';
             },
-            action: async function (a) {
-                if (a === 'lang') { switchLanguage(); return; }
-                if (a !== 'connect') return;
-                var input = document.getElementById('server-input');
-                var err = document.getElementById('server-error');
-                err.textContent = t('connecting');
-                try {
-                    await Api.connect(input.value);
-                    go(loginScreen(), {}, true);
-                } catch (e) {
-                    err.textContent = e.message;
-                }
+            mounted: function () { search(); },
+            destroy: function () { alive = false; },
+            action: function (a, el) {
+                if (a === 'lang') switchLanguage();
+                else if (a === 'search') search();
+                else if (a === 'pick') connect(el.getAttribute('data-url'));
+                else if (a === 'connect') connect(document.getElementById('server-input').value);
             }
         };
         return s;

@@ -1,7 +1,7 @@
 /* Jellyfin API client. Written without ?. and ?? so it runs on older Tizen TVs. */
 var Api = (function () {
     var CLIENT = 'TvFin';
-    var VERSION = '1.18.0';
+    var VERSION = '1.19.0';
     var STORE_KEY = 'tvfin';
     var isTizen = !!window.tizen;
 
@@ -144,6 +144,55 @@ var Api = (function () {
             } catch (e) { /* try next */ }
         }
         throw new Error(t('server_not_found', { s: input }));
+    }
+
+    // ---- Finding things on the local network ----
+    // A TV web app can't broadcast (no UDP/mDNS), so every address in the local /24 networks is asked.
+    // Networks come from the TV's own IP (Samsung webapis) and the given, already known addresses.
+    function localNetworks(urls) {
+        var out = [];
+        function add(host) {
+            var m = /^(\d+)\.(\d+)\.(\d+)\.\d+$/.exec(String(host || ''));
+            if (!m) return;
+            var p = m[1] + '.' + m[2] + '.' + m[3];
+            if (out.indexOf(p) < 0) out.push(p);
+        }
+        try { if (window.webapis && webapis.network && webapis.network.getIp) add(webapis.network.getIp()); } catch (e) { /* not available */ }
+        (urls || []).forEach(function (url) { var m = /^https?:\/\/([^:/]+)/i.exec(String(url || '')); if (m) add(m[1]); });
+        return out;
+    }
+
+    // Fetch path from every address; match(data, url, host) returns a hit or null. onFound is called for each hit as it
+    // answers. isAlive() lets the caller stop the scan (e.g. when leaving the screen).
+    async function scanNetworks(nets, port, path, match, onFound, isAlive) {
+        var hosts = [], found = [], next = 0, WORKERS = 40;
+        nets.forEach(function (p) { for (var i = 1; i < 255; i++) hosts.push(p + '.' + i); });
+        function probe(host) {
+            var ctrl = window.AbortController ? new AbortController() : null;
+            var url = 'http://' + host + ':' + port;
+            var answer = fetch(url + path, ctrl ? { signal: ctrl.signal } : {}).then(function (r) { return r.ok ? r.json() : null; });
+            return withTimeout(answer, 1500)
+                .then(function (d) { return d ? match(d, url, host) : null; })
+                .catch(function () { if (ctrl) { try { ctrl.abort(); } catch (e) { /* ignore */ } } return null; });
+        }
+        async function worker() {
+            while (next < hosts.length && (!isAlive || isAlive())) {
+                var hit = await probe(hosts[next++]);
+                if (hit && (!isAlive || isAlive())) { found.push(hit); if (onFound) onFound(hit); }
+            }
+        }
+        var workers = [];
+        for (var w = 0; w < WORKERS; w++) workers.push(worker());
+        await Promise.all(workers);
+        return { found: found, networks: nets };
+    }
+
+    // Jellyfin servers on the default port: { url, name, host }
+    function discover(onFound, isAlive) {
+        var nets = localNetworks([state.server].concat(state.accounts.map(function (a) { return a.server; })));
+        return scanNetworks(nets, 8096, '/System/Info/Public', function (d, url, host) {
+            return d.Id && /jellyfin/i.test(d.ProductName || '') ? { url: url, name: d.ServerName || host, host: host } : null;
+        }, onFound, isAlive);
     }
 
     // ---- Quick Connect ----
@@ -640,7 +689,7 @@ var Api = (function () {
     load();
 
     return {
-        state: state, isTizen: isTizen,
+        state: state, isTizen: isTizen, localNetworks: localNetworks, scanNetworks: scanNetworks, discover: discover,
         // The player can switch audio tracks itself during direct play (AVPlay)
         nativePlayer: isTizen, deviceName: deviceName, connect: connect, logout: logout, validateSession: validateSession,
         qcInitiate: qcInitiate, qcCheck: qcCheck, qcAuthenticate: qcAuthenticate, publicUsers: publicUsers, authByName: authByName,

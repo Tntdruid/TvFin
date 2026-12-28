@@ -2,6 +2,7 @@
 
 # TvFin – minimal Jellyfin-afspiller til Samsung TV (Tizen)
 
+- **Finder selv din Jellyfin-server** på netværket (port 8096) – eller indtast adressen
 - **Quick Connect**-login (ingen tastatur nødvendigt) eller brugernavn og adgangskode – vælg brugeren fra serverens liste. Hver bruger huskes, så du kun logger ind én gang
 - **Fortsæt med at se** / **Næste afsnit** / biblioteker
 - Afspiller med Samsungs AVPlay (direkte afspilning af mkv/mp4/HEVC m.m., ellers omkoder serveren til HLS)

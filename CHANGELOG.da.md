@@ -4,6 +4,11 @@
 
 Alle ændringer i TvFin. Opdater TV'et med `./update.sh` på serveren.
 
+## 1.19.0 – 2026-12-28
+
+### Tilføjet
+- **TvFin finder selv din Jellyfin-server**: forbindelsesskærmen søger på netværket og viser de servere, den finder, så du kun skal trykke OK. Du kan stadig indtaste adressen, fx til en server uden for dit netværk eller på en anden port end 8096.
+
 ## 1.18.0 – 2026-12-20
 
 ### Tilføjet
